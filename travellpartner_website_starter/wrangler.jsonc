@@ -2,5 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "travellpartner-admin-api",
   "main": "worker.js",
-  "compatibility_date": "2026-11-23"
+  "compatibility_date": "2026-12-04",
+  "observability": {
+    "enabled": true
+  }
 }

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travellpartner | Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3ed;color:#10283b;font-family:Arial,sans-serif}
+header{background:#10283b;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}
+header h2{font-family:Georgia,serif;margin:0}
+button{padding:11px 16px;border:0;background:#10283b;color:white;cursor:pointer}
+header button{background:#c9a66b;color:#10283b}
+main{max-width:1100px;margin:35px auto;padding:0 20px}
+h1{font:38px Georgia,serif}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.card,.panel{background:white;padding:22px;margin-bottom:20px}
+.card strong{font-size:28px;display:block;margin-top:10px}
+.panel h2{font-family:Georgia,serif}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+#message{color:#65727a}
+</style>
+</head>
+<body>
+<header>
+  <h2>Travellpartner Admin</h2>
+  <button id="logout">Logout</button>
+</header>
+
+<main>
+  <h1>Dashboard</h1>
+  <p>Welcome to your Travellpartner management dashboard.</p>
+
+  <section class="cards">
+    <div class="card">Holiday Packages<strong id="packages">—</strong></div>
+    <div class="card">Destinations<strong id="destinations">—</strong></div>
+    <div class="card">Customer Enquiries<strong id="enquiries">—</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>Manage your business</h2>
+    <div class="actions">
+      <button onclick="alert('Package management will be enabled in the next step.')">Manage Packages</button>
+      <button onclick="alert('Destination management will be enabled in the next step.')">Manage Destinations</button>
+      <button onclick="alert('Enquiry management will be enabled in the next step.')">View Enquiries</button>
+    </div>
+    <p id="message">Checking your admin session...</p>
+  </section>
+</main>
+
+<script>
+const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
+const token=sessionStorage.getItem("travellpartner_admin_token");
+
+if(!token){
+  window.location.replace("index.html");
+}else{
+  fetch(`${API}/api/auth/me`,{
+    headers:{Authorization:`Bearer ${token}`}
+  })
+  .then(async response=>{
+    const result=await response.json();
+    if(!response.ok||!result.authenticated){
+      sessionStorage.removeItem("travellpartner_admin_token");
+      window.location.replace("index.html");
+      throw new Error("Session expired");
+    }
+    document.getElementById("message").textContent=
+      "You are securely logged in. Dashboard is ready for setup.";
+  })
+  .catch(()=>{
+    document.getElementById("message").textContent=
+      "Unable to verify session. Please log in again.";
+  });
+}
+
+document.getElementById("logout").addEventListener("click",()=>{
+  sessionStorage.removeItem("travellpartner_admin_token");
+  window.location.replace("index.html");
+});
+</script>
+</body>
+</html>

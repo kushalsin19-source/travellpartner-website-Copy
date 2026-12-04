@@ -1,4 +1,4 @@
-const corsOrigin = "https://admin.travellpartner.in";
+const allowedOrigins = [   "https://admin.travellpartner.in",   "https://travellpartner-website-copy.pages.dev" ];
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -10,12 +10,13 @@ function json(data, status = 200, headers = {}) {
   });
 }
 
+
 function cors(request, response) {
   const origin = request.headers.get("Origin");
   const headers = new Headers(response.headers);
 
-  if (origin === corsOrigin) {
-    headers.set("Access-Control-Allow-Origin", corsOrigin);
+  if (allowedOrigins.includes(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
     headers.set("Vary", "Origin");

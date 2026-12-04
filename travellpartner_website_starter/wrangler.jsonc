@@ -5,5 +5,12 @@
   "compatibility_date": "2026-12-04",
   "observability": {
     "enabled": true
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "travellpartner-db",
+      "database_id": "e9371ae1-2411-4a59-bd82-ed2524f595cb"
+    }
+  ]
 }

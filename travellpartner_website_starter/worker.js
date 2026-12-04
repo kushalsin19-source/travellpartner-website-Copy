@@ -261,12 +261,15 @@ if (url.pathname === "/api/admin/upload-image" && request.method === "POST") {
       path
     }));
 
-  } catch (error) {
-    return cors(request, json({
-      success: false,
-      message: "Image upload failed"
-    }, 500));
-  }
+} catch (error) {
+  console.error("Travellpartner image upload error:", error);
+
+  return cors(request, json({
+    success: false,
+    message: "Image upload failed",
+    detail: error?.message || String(error)
+  }, 500));
+}
 }
 
 return cors(request, json({

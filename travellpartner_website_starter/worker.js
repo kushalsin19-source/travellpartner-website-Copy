@@ -272,7 +272,122 @@ if (url.pathname === "/api/admin/upload-image" && request.method === "POST") {
   }, 500));
 }
 }
+if (url.pathname === "/api/admin/packages" && request.method === "POST") {
+  try {
+    const auth = request.headers.get("Authorization") || "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+    const session = await verify(token, env.SESSION_SECRET || "");
 
+    if (!session || session.sub !== "admin") {
+      return cors(request, json({
+        success: false,
+        message: "Unauthorized"
+      }, 401));
+    }
+
+    if (!env.DB) {
+      return cors(request, json({
+        success: false,
+        message: "Database connection is not configured"
+      }, 500));
+    }
+
+    const body = await request.json();
+
+    const title = String(body.title || "").trim();
+    const destination = String(body.destination || "").trim();
+    const duration = String(body.duration || "").trim();
+    const description = String(body.description || "").trim();
+    const price = Number(body.price);
+    const offerPrice = body.offerPrice === "" ||
+      body.offerPrice === null ||
+      body.offerPrice === undefined
+        ? null
+        : Number(body.offerPrice);
+    const imageUrl = String(body.imageUrl || "").trim();
+
+    if (!title || !destination || !duration ||
+        !Number.isFinite(price) || price < 0 ||
+        (offerPrice !== null &&
+          (!Number.isFinite(offerPrice) || offerPrice < 0))) {
+      return cors(request, json({
+        success: false,
+        message: "Please provide valid package details."
+      }, 400));
+    }
+
+    if (
+      imageUrl &&
+      !imageUrl.startsWith(
+        "https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/main/travellpartner_website_starter/images/"
+      )
+    ) {
+      return cors(request, json({
+        success: false,
+        message: "Invalid package image URL."
+      }, 400));
+    }
+
+    const slugify = value =>
+      value.toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+
+    const destinationSlug = slugify(destination);
+    const packageSlug =
+      slugify(title) + "-" + crypto.randomUUID().slice(0, 8);
+
+    let destinationRow = await env.DB.prepare(
+      "SELECT id FROM destinations WHERE lower(name) = lower(?) LIMIT 1"
+    ).bind(destination).first();
+
+    if (!destinationRow) {
+      await env.DB.prepare(
+        "INSERT INTO destinations (name, slug, status) VALUES (?, ?, 'draft')"
+      ).bind(destination, destinationSlug).run();
+
+      destinationRow = await env.DB.prepare(
+        "SELECT id FROM destinations WHERE lower(name) = lower(?) LIMIT 1"
+      ).bind(destination).first();
+    }
+
+    if (!destinationRow) {
+      throw new Error("Unable to create or find destination.");
+    }
+
+    const saved = await env.DB.prepare(`
+      INSERT INTO packages
+      (destination_id, title, slug, description, duration,
+       price, offer_price, image_url, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft')
+    `).bind(
+      destinationRow.id,
+      title,
+      packageSlug,
+      description,
+      duration,
+      price,
+      offerPrice,
+      imageUrl || null
+    ).run();
+
+    return cors(request, json({
+      success: true,
+      message: "Package saved successfully as Draft.",
+      packageId: saved.meta.last_row_id,
+      status: "draft"
+    }));
+
+  } catch (error) {
+    console.error("Package save error:", error);
+
+    return cors(request, json({
+      success: false,
+      message: "Unable to save package.",
+      detail: error?.message || String(error)
+    }, 500));
+  }
+}
 return cors(request, json({
   success: true,
   message: "Travellpartner Admin API"

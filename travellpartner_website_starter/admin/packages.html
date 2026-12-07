@@ -158,7 +158,7 @@
 
         const result = await response.json();
         if (!response.ok || !result.success) {
-          throw new Error(result.message || "Image upload failed.");
+          throw new Error(   result.detail     ? result.message + ": " + result.detail     : result.message || "Image upload failed." );
         }
 
         statusBox.textContent =

@@ -244,7 +244,7 @@ if (url.pathname === "/api/admin/upload-image" && request.method === "POST") {
       }
     );
 
-    const result = await githubResponse.json();
+     const responseText = await githubResponse.text();  let result; try {   result = JSON.parse(responseText); } catch {   result = { message: responseText.slice(0, 500) }; }
 
     if (!githubResponse.ok) {
       return cors(request, json({

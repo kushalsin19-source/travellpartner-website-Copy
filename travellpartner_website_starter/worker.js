@@ -231,10 +231,11 @@ if (url.pathname === "/api/admin/upload-image" && request.method === "POST") {
       {
         method: "PUT",
         headers: {
-          "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
-          "Accept": "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "Content-Type": "application/json"
+  "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+  "Accept": "application/vnd.github+json",
+  "X-GitHub-Api-Version": "2022-11-28",
+  "Content-Type": "application/json",
+  "User-Agent": "Travellpartner-Admin-Image-Uploader"
         },
         body: JSON.stringify({
           message: `Upload travel package image ${filename}`,

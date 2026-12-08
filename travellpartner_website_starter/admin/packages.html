@@ -88,94 +88,138 @@
       <button id="saveButton" type="submit">Upload Package Image</button>
       <p id="status" role="status"></p>
     </form>
-  </div>
+  </div>   
+<script>
+const API = "https://travellpartner-admin-api.kushalsin19.workers.dev";
 
-  <script>
-    const API = "https://travellpartner-admin-api.kushalsin19.workers.dev";
+const imageInput = document.getElementById("image");
+const preview = document.getElementById("preview");
+const statusBox = document.getElementById("status");
+const saveButton = document.getElementById("saveButton");
 
-    const imageInput = document.getElementById("image");
-    const preview = document.getElementById("preview");
-    const statusBox = document.getElementById("status");
-    const saveButton = document.getElementById("saveButton");
+imageInput.addEventListener("change", () => {
+  const file = imageInput.files[0];
 
-    imageInput.addEventListener("change", () => {
-      const file = imageInput.files[0];
-      if (!file) {
-        preview.style.display = "none";
-        return;
-      }
+  if (!file) {
+    preview.style.display = "none";
+    return;
+  }
 
-      if (file.size > 3 * 1024 * 1024) {
-        imageInput.value = "";
-        preview.style.display = "none";
-        statusBox.textContent = "Please select an image smaller than 3 MB.";
-        return;
-      }
+  if (file.size > 3 * 1024 * 1024) {
+    imageInput.value = "";
+    preview.style.display = "none";
+    statusBox.textContent = "Please select an image smaller than 3 MB.";
+    return;
+  }
 
-      preview.src = URL.createObjectURL(file);
-      preview.style.display = "block";
-      statusBox.textContent = "";
-    });
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    imageInput.value = "";
+    preview.style.display = "none";
+    statusBox.textContent = "Please select JPG, PNG or WebP.";
+    return;
+  }
 
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(",")[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = "block";
+  statusBox.textContent = "";
+});
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById("packageForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const file = imageInput.files[0];
+
+  if (!file) {
+    statusBox.textContent = "Please select a package image first.";
+    return;
+  }
+
+  saveButton.disabled = true;
+
+  try {
+    const token = sessionStorage.getItem("travellpartner_admin_token");
+
+    if (!token) {
+      throw new Error("Please log in again.");
     }
 
-     document.getElementById("packageForm").addEventListener("submit", async (event) => {   event.preventDefault();    const file = imageInput.files[0];   if (!file) {     statusBox.textContent = "Please select a package image first.";     return;   }    saveButton.disabled = true;    try {     const token = sessionStorage.getItem("travellpartner_admin_token");      if (!token) {       throw new Error("Please log in again.");     }      // First upload the image to GitHub     statusBox.textContent = "Step 1/2: Uploading package image...";      const data = await fileToBase64(file);      const uploadResponse = await fetch(`${API}/api/admin/upload-image`, {       method: "POST",       headers: {         "Content-Type": "application/json",         "Authorization": `Bearer ${token}`       },       body: JSON.stringify({         mimeType: file.type,         data       })     });      const uploadResult = await uploadResponse.json();      if (!uploadResponse.ok || !uploadResult.success) {       throw new Error(uploadResult.detail || uploadResult.message || "Image upload failed.");     }      // Then save package details in D1     statusBox.textContent = "Step 2/2: Saving package details...";      const packageResponse = await fetch(`${API}/api/admin/packages`, {       method: "POST",       headers: {         "Content-Type": "application/json",         "Authorization": `Bearer ${token}`       },       body: JSON.stringify({         title: document.getElementById("title").value.trim(),         destination: document.getElementById("destination").value.trim(),         duration: document.getElementById("duration").value.trim(),         price: document.getElementById("price").value,         offerPrice: document.getElementById("offerPrice").value,         description: document.getElementById("description").value.trim(),         imageUrl: uploadResult.imageUrl       })     });      const packageResult = await packageResponse.json();      if (!packageResponse.ok || !packageResult.success) {       throw new Error(packageResult.detail || packageResult.message || "Package saving failed.");     }      statusBox.textContent =       "SUCCESS! Package saved as DRAFT.
+    // Step 1: Upload image to GitHub
+    statusBox.textContent = "Step 1/2: Uploading package image...";
 
-" +       "Package ID: " + packageResult.packageId +       "
-Image URL: " + uploadResult.imageUrl +       "
+    const data = await fileToBase64(file);
 
-This package is hidden from the public website until you approve it.";      document.getElementById("packageForm").reset();     preview.style.display = "none";    } catch (error) {     statusBox.textContent = "ERROR: " + error.message;   } finally {     saveButton.disabled = false;   } });, async (event) => {
-      event.preventDefault();
-
-      const file = imageInput.files[0];
-      if (!file) {
-        statusBox.textContent = "Please select a package image first.";
-        return;
-      }
-
-      saveButton.disabled = true;
-      statusBox.textContent = "Uploading image...";
-
-      try {
-        const token = sessionStorage.getItem("travellpartner_admin_token");
-        if (!token) throw new Error("Your admin session has expired. Please log in again.");
-
-        const data = await fileToBase64(file);
-
-        const response = await fetch(`${API}/api/admin/upload-image`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            mimeType: file.type,
-            data
-          })
-        });
-
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          throw new Error(   result.detail     ? result.message + ": " + result.detail     : result.message || "Image upload failed." );
-        }
-
-        statusBox.textContent =
-          "Image uploaded successfully!\nImage URL: " + result.imageUrl +
-          "\n\nPackage details are not saved yet. We will connect them to the database next.";
-
-      } catch (error) {
-        statusBox.textContent = error.message || "Something went wrong.";
-      } finally {
-        saveButton.disabled = false;
-      }
+    const uploadResponse = await fetch(`${API}/api/admin/upload-image`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        mimeType: file.type,
+        data: data
+      })
     });
-  </script>
+
+    const uploadResult = await uploadResponse.json();
+
+    if (!uploadResponse.ok || !uploadResult.success) {
+      throw new Error(
+        uploadResult.detail || uploadResult.message || "Image upload failed."
+      );
+    }
+
+    // Step 2: Save package details in D1
+    statusBox.textContent = "Step 2/2: Saving package details...";
+
+    const packageResponse = await fetch(`${API}/api/admin/packages`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        title: document.getElementById("title").value.trim(),
+        destination: document.getElementById("destination").value.trim(),
+        duration: document.getElementById("duration").value.trim(),
+        price: document.getElementById("price").value,
+        offerPrice: document.getElementById("offerPrice").value,
+        description: document.getElementById("description").value.trim(),
+        imageUrl: uploadResult.imageUrl
+      })
+    });
+
+    const packageResult = await packageResponse.json();
+
+    if (!packageResponse.ok || !packageResult.success) {
+      throw new Error(
+        packageResult.detail || packageResult.message || "Package saving failed."
+      );
+    }
+
+    statusBox.textContent =
+      "SUCCESS! Package saved as DRAFT.\n\n" +
+      "Package ID: " + packageResult.packageId +
+      "\nImage URL: " + uploadResult.imageUrl +
+      "\n\nThis package is hidden from the public website until you approve it.";
+
+    document.getElementById("packageForm").reset();
+    preview.style.display = "none";
+
+  } catch (error) {
+    statusBox.textContent = "ERROR: " + error.message;
+  } finally {
+    saveButton.disabled = false;
+  }
+});
+</script>
 </body>
 </html>

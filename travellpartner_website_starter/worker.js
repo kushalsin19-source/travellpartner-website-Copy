@@ -112,7 +112,50 @@ export default {
         message: "Travellpartner API is running"
       }));
     }
+// ==========================================
+// PUBLIC WEBSITE - ACTIVE PACKAGES API
+// ==========================================
 
+if (url.pathname === "/api/public/packages" && request.method === "GET") {
+  try {
+    if (!env.DB) {
+      return cors(request, json({
+        success: false,
+        message: "Database connection is not configured"
+      }, 500));
+    }
+
+    const result = await env.DB.prepare(`
+      SELECT
+        p.id,
+        p.title,
+        p.description,
+        p.duration,
+        p.price,
+        p.offer_price,
+        p.image_url,
+        p.status,
+        d.name AS destination
+      FROM packages p
+      LEFT JOIN destinations d ON p.destination_id = d.id
+      WHERE lower(p.status) = 'active'
+      ORDER BY p.id DESC
+    `).all();
+
+    return cors(request, json({
+      success: true,
+      packages: result.results || []
+    }));
+
+  } catch (error) {
+    console.error("Public packages error:", error);
+
+    return cors(request, json({
+      success: false,
+      message: "Unable to load holiday packages"
+    }, 500));
+  }
+}
     if (url.pathname === "/api/auth/login" && request.method === "POST") {
       try {
         if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || !env.SESSION_SECRET) {

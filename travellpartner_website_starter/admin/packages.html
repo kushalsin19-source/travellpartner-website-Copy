@@ -12,7 +12,7 @@ body{font-family:Arial,sans-serif;background:#f4f6f9;margin:0;padding:24px;color
 .panel{background:#fff;padding:24px;border-radius:12px;box-shadow:0 3px 15px #0001;margin-bottom:22px}
 h1,h2{margin-top:0}
 label{display:block;margin:14px 0 6px;font-weight:bold}
-input,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;font-size:15px;background:#fff}
 textarea{min-height:90px}
 button{border:0;border-radius:6px;padding:10px 14px;margin:5px 4px 5px 0;cursor:pointer;background:#087e8b;color:white}
 button:disabled{opacity:.5;cursor:wait}
@@ -29,6 +29,7 @@ button:disabled{opacity:.5;cursor:wait}
 .price{font-weight:bold;font-size:17px;margin:10px 0}
 .badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff3cd;color:#856404;font-size:12px}
 .badge.active{background:#d1fae5;color:#065f46}
+.category-badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#e0f2fe;color:#075985;font-size:12px;margin:0 5px 5px 0}
 #preview{display:none;width:100%;max-height:230px;object-fit:cover;margin-top:10px}
 #status{white-space:pre-wrap}
 @media(max-width:600px){body{padding:12px}.panel{padding:16px}}
@@ -48,6 +49,7 @@ button:disabled{opacity:.5;cursor:wait}
 
 <div class="panel">
 <h2 id="formHeading">Add New Package</h2>
+
 <form id="packageForm">
 <input type="hidden" id="packageId">
 
@@ -56,6 +58,15 @@ button:disabled{opacity:.5;cursor:wait}
 
 <label>Destination</label>
 <input id="destination" required placeholder="e.g. Kashmir">
+
+<label>Package Category</label>
+<select id="category" required>
+<option value="">Select package category</option>
+<option value="Domestic">Domestic</option>
+<option value="International">International</option>
+<option value="Honeymoon">Honeymoon</option>
+<option value="Uncategorized">Uncategorized (legacy package)</option>
+</select>
 
 <label>Duration</label>
 <input id="duration" required placeholder="5 Nights / 6 Days">
@@ -85,7 +96,7 @@ const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
 const $=id=>document.getElementById(id);
 
 let packages=[];
-let imageInput=$("image");
+const imageInput=$("image");
 
 function token(){
   const value=sessionStorage.getItem("travellpartner_admin_token");
@@ -95,6 +106,7 @@ function token(){
 
 async function api(path,method="GET",body=null){
   const headers={"Authorization":"Bearer "+token()};
+
   if(body) headers["Content-Type"]="application/json";
 
   const response=await fetch(API+path,{
@@ -104,8 +116,10 @@ async function api(path,method="GET",body=null){
   });
 
   const result=await response.json();
-  if(!response.ok||!result.success)
+
+  if(!response.ok||!result.success){
     throw new Error(result.detail||result.message||"API request failed");
+  }
 
   return result;
 }
@@ -116,12 +130,17 @@ function money(value){
 
 function escapeHTML(value){
   return String(value??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   })[c]);
 }
 
 async function loadPackages(){
   $("listStatus").textContent="Loading packages...";
+
   try{
     const result=await api("/api/admin/packages");
     packages=result.packages||[];
@@ -142,6 +161,7 @@ function renderPackages(){
 
   list.innerHTML=packages.map(p=>{
     const active=p.status==="active";
+
     const image=p.image_url
       ?'<img src="'+escapeHTML(p.image_url)+'" alt="Package image">'
       :'<div style="height:180px;background:#eee;display:grid;place-items:center">No image</div>';
@@ -151,16 +171,22 @@ function renderPackages(){
       ${image}
       <div class="card-content">
         <span class="badge ${active?"active":""}">${escapeHTML(p.status||"draft")}</span>
+        <span class="category-badge">${escapeHTML(p.category||"Uncategorized")}</span>
         <h3>${escapeHTML(p.title)}</h3>
         <p class="muted">${escapeHTML(p.destination||"")}</p>
         <p class="muted">${escapeHTML(p.duration)}</p>
-        <div class="price">${money(p.offer_price||p.price)}
-        ${p.offer_price?'<del class="muted">'+money(p.price)+'</del>':""}</div>
+        <div class="price">
+          ${money(p.offer_price||p.price)}
+          ${p.offer_price?'<del class="muted">'+money(p.price)+'</del>':""}
+        </div>
         <p>${escapeHTML(p.description)}</p>
+
         <button onclick="editPackage(${Number(p.id)})">Edit</button>
+
         ${active
           ?'<button class="secondary" onclick="changeStatus('+Number(p.id)+',\'unpublish\')">Unpublish</button>'
           :'<button class="success" onclick="changeStatus('+Number(p.id)+',\'approve\')">Approve / Publish</button>'}
+
         <button class="danger" onclick="deletePackage(${Number(p.id)})">Delete</button>
       </div>
     </div>`;
@@ -174,6 +200,7 @@ function editPackage(id){
   $("packageId").value=p.id;
   $("title").value=p.title||"";
   $("destination").value=p.destination||"";
+  $("category").value=p.category||"Uncategorized";
   $("duration").value=p.duration||"";
   $("price").value=p.price??0;
   $("offerPrice").value=p.offer_price??"";
@@ -212,6 +239,7 @@ async function deletePackage(id){
     await api("/api/admin/packages/"+id,"DELETE");
     await loadPackages();
     $("listStatus").textContent="Package deleted successfully.";
+
     if(Number($("packageId").value)===id)resetForm();
   }catch(error){
     alert(error.message);
@@ -238,6 +266,7 @@ function fileToBase64(file){
 
 imageInput.addEventListener("change",()=>{
   const file=imageInput.files[0];
+
   if(!file){
     $("preview").style.display="none";
     return;
@@ -257,31 +286,39 @@ imageInput.addEventListener("change",()=>{
 
 $("packageForm").addEventListener("submit",async event=>{
   event.preventDefault();
+
   const button=$("saveButton");
   button.disabled=true;
 
   try{
+    const id=$("packageId").value;
     let imageUrl=null;
     const file=imageInput.files[0];
 
     if(file){
       $("status").textContent="Uploading image to GitHub...";
+
       const upload=await api("/api/admin/upload-image","POST",{
         mimeType:file.type,
         data:await fileToBase64(file)
       });
+
       imageUrl=upload.imageUrl;
     }
 
-    const id=$("packageId").value;
     const body={
       title:$("title").value.trim(),
       destination:$("destination").value.trim(),
+      category:$("category").value,
       duration:$("duration").value.trim(),
       price:$("price").value,
       offerPrice:$("offerPrice").value,
       description:$("description").value.trim()
     };
+
+    if(!body.category){
+      throw new Error("Please select a package category.");
+    }
 
     if(imageUrl)body.imageUrl=imageUrl;
 
@@ -290,12 +327,17 @@ $("packageForm").addEventListener("submit",async event=>{
       await api("/api/admin/packages/"+id,"PUT",body);
       $("status").textContent="Package updated successfully.";
     }else{
-      if(!imageUrl)throw new Error("Please select a package image.");
+      if(!imageUrl){
+        throw new Error("Please select a package image.");
+      }
+
       $("status").textContent="Saving new package...";
+
       const result=await api("/api/admin/packages","POST",{
         ...body,
         imageUrl
       });
+
       $("status").textContent="Package saved as DRAFT. Package ID: "+result.packageId;
     }
 

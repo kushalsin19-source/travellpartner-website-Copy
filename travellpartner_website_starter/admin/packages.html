@@ -1,225 +1,315 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manage Packages | Travellpartner</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f6f9;
-      margin: 0;
-      padding: 30px;
-      color: #222;
-    }
-    .container {
-      max-width: 750px;
-      margin: auto;
-      background: white;
-      padding: 28px;
-      border-radius: 12px;
-      box-shadow: 0 3px 15px #00000012;
-    }
-    h1 { margin-top: 0; }
-    label {
-      display: block;
-      margin: 17px 0 7px;
-      font-weight: bold;
-    }
-    input, textarea, select {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 12px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      font-size: 15px;
-    }
-    textarea { min-height: 100px; }
-    button {
-      margin-top: 20px;
-      padding: 13px 22px;
-      border: 0;
-      border-radius: 6px;
-      background: #087e8b;
-      color: white;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    button:disabled { opacity: .6; cursor: wait; }
-    #preview {
-      display: none;
-      width: 100%;
-      max-height: 260px;
-      object-fit: cover;
-      margin-top: 12px;
-      border-radius: 8px;
-    }
-    #status { margin-top: 15px; white-space: pre-wrap; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Package Management | Travellpartner</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f4f6f9;margin:0;padding:24px;color:#222}
+.container{max-width:1100px;margin:auto}
+.panel{background:#fff;padding:24px;border-radius:12px;box-shadow:0 3px 15px #0001;margin-bottom:22px}
+h1,h2{margin-top:0}
+label{display:block;margin:14px 0 6px;font-weight:bold}
+input,textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+textarea{min-height:90px}
+button{border:0;border-radius:6px;padding:10px 14px;margin:5px 4px 5px 0;cursor:pointer;background:#087e8b;color:white}
+button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#64748b}
+.danger{background:#c0392b}
+.success{background:#198754}
+.status{margin-top:12px;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.card{border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background:white}
+.card img{width:100%;height:180px;object-fit:cover;background:#eee}
+.card-content{padding:16px}
+.card h3{margin:5px 0 10px}
+.muted{color:#64748b;font-size:14px}
+.price{font-weight:bold;font-size:17px;margin:10px 0}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff3cd;color:#856404;font-size:12px}
+.badge.active{background:#d1fae5;color:#065f46}
+#preview{display:none;width:100%;max-height:230px;object-fit:cover;margin-top:10px}
+#status{white-space:pre-wrap}
+@media(max-width:600px){body{padding:12px}.panel{padding:16px}}
+</style>
 </head>
 <body>
-  <div class="container">
-    <h1>Manage Travel Packages</h1>
-    <p>Add a new package and upload its main image.</p>
+<div class="container">
 
-    <form id="packageForm">
-      <label for="title">Package Title</label>
-      <input id="title" required placeholder="e.g. Kashmir Paradise">
+<div class="panel">
+<h1>Travellpartner Package Management</h1>
+<p>Manage holiday packages, images, pricing and publishing.</p>
+<button class="secondary" onclick="location.href='dashboard.html'">Back to Dashboard</button>
+<button onclick="loadPackages()">Refresh Packages</button>
+<p id="listStatus" class="status"></p>
+<div id="packageList" class="grid"></div>
+</div>
 
-      <label for="destination">Destination</label>
-      <input id="destination" required placeholder="e.g. Kashmir">
+<div class="panel">
+<h2 id="formHeading">Add New Package</h2>
+<form id="packageForm">
+<input type="hidden" id="packageId">
 
-      <label for="duration">Duration</label>
-      <input id="duration" required placeholder="e.g. 5 Nights / 6 Days">
+<label>Package Title</label>
+<input id="title" required placeholder="e.g. Kashmir Paradise">
 
-      <label for="price">Price (₹)</label>
-      <input id="price" type="number" min="0" required>
+<label>Destination</label>
+<input id="destination" required placeholder="e.g. Kashmir">
 
-      <label for="offerPrice">Offer Price (₹)</label>
-      <input id="offerPrice" type="number" min="0">
+<label>Duration</label>
+<input id="duration" required placeholder="5 Nights / 6 Days">
 
-      <label for="description">Package Description</label>
-      <textarea id="description" required placeholder="Describe the package..."></textarea>
+<label>Price (₹)</label>
+<input id="price" type="number" min="0" required>
 
-      <label for="image">Package Image (JPG, PNG or WebP; max 3 MB)</label>
-      <input id="image" type="file" accept="image/jpeg,image/png,image/webp">
-      <img id="preview" alt="Selected package image preview">
+<label>Offer Price (₹)</label>
+<input id="offerPrice" type="number" min="0">
 
-      <button id="saveButton" type="submit">Upload Package Image</button>
-      <p id="status" role="status"></p>
-    </form>
-  </div>   
+<label>Description</label>
+<textarea id="description" required></textarea>
+
+<label>Package Image (JPG, PNG or WebP; max 3 MB)</label>
+<input id="image" type="file" accept="image/jpeg,image/png,image/webp">
+<img id="preview" alt="Package preview">
+
+<button id="saveButton" type="submit">Save Package as Draft</button>
+<button type="button" class="secondary" onclick="resetForm()">Cancel / Clear</button>
+<p id="status" class="status" role="status"></p>
+</form>
+</div>
+</div>
+
 <script>
-const API = "https://travellpartner-admin-api.kushalsin19.workers.dev";
+const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
+const $=id=>document.getElementById(id);
 
-const imageInput = document.getElementById("image");
-const preview = document.getElementById("preview");
-const statusBox = document.getElementById("status");
-const saveButton = document.getElementById("saveButton");
+let packages=[];
+let imageInput=$("image");
 
-imageInput.addEventListener("change", () => {
-  const file = imageInput.files[0];
+function token(){
+  const value=sessionStorage.getItem("travellpartner_admin_token");
+  if(!value) throw new Error("Admin session expired. Please log in again.");
+  return value;
+}
 
-  if (!file) {
-    preview.style.display = "none";
+async function api(path,method="GET",body=null){
+  const headers={"Authorization":"Bearer "+token()};
+  if(body) headers["Content-Type"]="application/json";
+
+  const response=await fetch(API+path,{
+    method,
+    headers,
+    body:body?JSON.stringify(body):undefined
+  });
+
+  const result=await response.json();
+  if(!response.ok||!result.success)
+    throw new Error(result.detail||result.message||"API request failed");
+
+  return result;
+}
+
+function money(value){
+  return "₹"+Number(value||0).toLocaleString("en-IN");
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+async function loadPackages(){
+  $("listStatus").textContent="Loading packages...";
+  try{
+    const result=await api("/api/admin/packages");
+    packages=result.packages||[];
+    renderPackages();
+    $("listStatus").textContent=packages.length+" package(s) found.";
+  }catch(error){
+    $("listStatus").textContent="ERROR: "+error.message;
+  }
+}
+
+function renderPackages(){
+  const list=$("packageList");
+
+  if(!packages.length){
+    list.innerHTML="<p>No packages found. Add your first package below.</p>";
     return;
   }
 
-  if (file.size > 3 * 1024 * 1024) {
-    imageInput.value = "";
-    preview.style.display = "none";
-    statusBox.textContent = "Please select an image smaller than 3 MB.";
-    return;
+  list.innerHTML=packages.map(p=>{
+    const active=p.status==="active";
+    const image=p.image_url
+      ?'<img src="'+escapeHTML(p.image_url)+'" alt="Package image">'
+      :'<div style="height:180px;background:#eee;display:grid;place-items:center">No image</div>';
+
+    return `
+    <div class="card">
+      ${image}
+      <div class="card-content">
+        <span class="badge ${active?"active":""}">${escapeHTML(p.status||"draft")}</span>
+        <h3>${escapeHTML(p.title)}</h3>
+        <p class="muted">${escapeHTML(p.destination||"")}</p>
+        <p class="muted">${escapeHTML(p.duration)}</p>
+        <div class="price">${money(p.offer_price||p.price)}
+        ${p.offer_price?'<del class="muted">'+money(p.price)+'</del>':""}</div>
+        <p>${escapeHTML(p.description)}</p>
+        <button onclick="editPackage(${Number(p.id)})">Edit</button>
+        ${active
+          ?'<button class="secondary" onclick="changeStatus('+Number(p.id)+',\'unpublish\')">Unpublish</button>'
+          :'<button class="success" onclick="changeStatus('+Number(p.id)+',\'approve\')">Approve / Publish</button>'}
+        <button class="danger" onclick="deletePackage(${Number(p.id)})">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function editPackage(id){
+  const p=packages.find(item=>Number(item.id)===id);
+  if(!p)return;
+
+  $("packageId").value=p.id;
+  $("title").value=p.title||"";
+  $("destination").value=p.destination||"";
+  $("duration").value=p.duration||"";
+  $("price").value=p.price??0;
+  $("offerPrice").value=p.offer_price??"";
+  $("description").value=p.description||"";
+
+  $("preview").src=p.image_url||"";
+  $("preview").style.display=p.image_url?"block":"none";
+
+  $("formHeading").textContent="Edit Package #"+p.id;
+  $("saveButton").textContent="Update Package";
+  $("status").textContent="Editing package. Select a new image only if you want to replace the existing image.";
+
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+async function changeStatus(id,action){
+  const message=action==="approve"
+    ?"Approve and publish this package?"
+    :"Unpublish this package?";
+
+  if(!confirm(message))return;
+
+  try{
+    await api("/api/admin/packages/"+id+"/"+action,"POST",{});
+    $("listStatus").textContent="Package status updated successfully.";
+    await loadPackages();
+  }catch(error){
+    alert(error.message);
   }
+}
 
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    imageInput.value = "";
-    preview.style.display = "none";
-    statusBox.textContent = "Please select JPG, PNG or WebP.";
-    return;
+async function deletePackage(id){
+  if(!confirm("Permanently delete this package? This cannot be undone."))return;
+
+  try{
+    await api("/api/admin/packages/"+id,"DELETE");
+    await loadPackages();
+    $("listStatus").textContent="Package deleted successfully.";
+    if(Number($("packageId").value)===id)resetForm();
+  }catch(error){
+    alert(error.message);
   }
+}
 
-  preview.src = URL.createObjectURL(file);
-  preview.style.display = "block";
-  statusBox.textContent = "";
-});
+function resetForm(){
+  $("packageForm").reset();
+  $("packageId").value="";
+  $("preview").style.display="none";
+  $("formHeading").textContent="Add New Package";
+  $("saveButton").textContent="Save Package as Draft";
+  $("status").textContent="";
+}
 
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
-    reader.onerror = reject;
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result.split(",")[1]);
+    reader.onerror=reject;
     reader.readAsDataURL(file);
   });
 }
 
-document.getElementById("packageForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  const file = imageInput.files[0];
-
-  if (!file) {
-    statusBox.textContent = "Please select a package image first.";
+imageInput.addEventListener("change",()=>{
+  const file=imageInput.files[0];
+  if(!file){
+    $("preview").style.display="none";
     return;
   }
 
-  saveButton.disabled = true;
+  if(file.size>3*1024*1024||
+     !["image/jpeg","image/png","image/webp"].includes(file.type)){
+    imageInput.value="";
+    $("preview").style.display="none";
+    $("status").textContent="Choose a JPG, PNG or WebP image up to 3 MB.";
+    return;
+  }
 
-  try {
-    const token = sessionStorage.getItem("travellpartner_admin_token");
+  $("preview").src=URL.createObjectURL(file);
+  $("preview").style.display="block";
+});
 
-    if (!token) {
-      throw new Error("Please log in again.");
+$("packageForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=$("saveButton");
+  button.disabled=true;
+
+  try{
+    let imageUrl=null;
+    const file=imageInput.files[0];
+
+    if(file){
+      $("status").textContent="Uploading image to GitHub...";
+      const upload=await api("/api/admin/upload-image","POST",{
+        mimeType:file.type,
+        data:await fileToBase64(file)
+      });
+      imageUrl=upload.imageUrl;
     }
 
-    // Step 1: Upload image to GitHub
-    statusBox.textContent = "Step 1/2: Uploading package image...";
+    const id=$("packageId").value;
+    const body={
+      title:$("title").value.trim(),
+      destination:$("destination").value.trim(),
+      duration:$("duration").value.trim(),
+      price:$("price").value,
+      offerPrice:$("offerPrice").value,
+      description:$("description").value.trim()
+    };
 
-    const data = await fileToBase64(file);
+    if(imageUrl)body.imageUrl=imageUrl;
 
-    const uploadResponse = await fetch(`${API}/api/admin/upload-image`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        mimeType: file.type,
-        data: data
-      })
-    });
-
-    const uploadResult = await uploadResponse.json();
-
-    if (!uploadResponse.ok || !uploadResult.success) {
-      throw new Error(
-        uploadResult.detail || uploadResult.message || "Image upload failed."
-      );
+    if(id){
+      $("status").textContent="Updating package...";
+      await api("/api/admin/packages/"+id,"PUT",body);
+      $("status").textContent="Package updated successfully.";
+    }else{
+      if(!imageUrl)throw new Error("Please select a package image.");
+      $("status").textContent="Saving new package...";
+      const result=await api("/api/admin/packages","POST",{
+        ...body,
+        imageUrl
+      });
+      $("status").textContent="Package saved as DRAFT. Package ID: "+result.packageId;
     }
 
-    // Step 2: Save package details in D1
-    statusBox.textContent = "Step 2/2: Saving package details...";
+    resetForm();
+    await loadPackages();
 
-    const packageResponse = await fetch(`${API}/api/admin/packages`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        title: document.getElementById("title").value.trim(),
-        destination: document.getElementById("destination").value.trim(),
-        duration: document.getElementById("duration").value.trim(),
-        price: document.getElementById("price").value,
-        offerPrice: document.getElementById("offerPrice").value,
-        description: document.getElementById("description").value.trim(),
-        imageUrl: uploadResult.imageUrl
-      })
-    });
-
-    const packageResult = await packageResponse.json();
-
-    if (!packageResponse.ok || !packageResult.success) {
-      throw new Error(
-        packageResult.detail || packageResult.message || "Package saving failed."
-      );
-    }
-
-    statusBox.textContent =
-      "SUCCESS! Package saved as DRAFT.\n\n" +
-      "Package ID: " + packageResult.packageId +
-      "\nImage URL: " + uploadResult.imageUrl +
-      "\n\nThis package is hidden from the public website until you approve it.";
-
-    document.getElementById("packageForm").reset();
-    preview.style.display = "none";
-
-  } catch (error) {
-    statusBox.textContent = "ERROR: " + error.message;
-  } finally {
-    saveButton.disabled = false;
+  }catch(error){
+    $("status").textContent="ERROR: "+error.message;
+  }finally{
+    button.disabled=false;
   }
 });
+
+loadPackages();
 </script>
 </body>
 </html>

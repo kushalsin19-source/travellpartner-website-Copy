@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,7 +10,7 @@
 body{margin:0;background:#f6f3ed;color:#10283b;font-family:Arial,sans-serif}
 header{background:#10283b;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center}
 header h2{font-family:Georgia,serif;margin:0}
-button{padding:11px 16px;border:0;background:#10283b;color:white;cursor:pointer}
+button{padding:11px 16px;border:0;background:#10283b;color:white;cursor:pointer;border-radius:4px}
 header button{background:#c9a66b;color:#10283b}
 main{max-width:1100px;margin:35px auto;padding:0 20px}
 h1{font:38px Georgia,serif}
@@ -19,9 +20,11 @@ h1{font:38px Georgia,serif}
 .panel h2{font-family:Georgia,serif}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
 #message{color:#65727a}
+button:hover{opacity:.85}
 </style>
 </head>
 <body>
+
 <header>
   <h2>Travellpartner Admin</h2>
   <button id="logout">Logout</button>
@@ -40,9 +43,9 @@ h1{font:38px Georgia,serif}
   <section class="panel">
     <h2>Manage your business</h2>
     <div class="actions">
-      <button onclick="alert('Package management will be enabled in the next step.')">Manage Packages</button>
-      <button onclick="alert('Destination management will be enabled in the next step.')">Manage Destinations</button>
-      <button onclick="alert('Enquiry management will be enabled in the next step.')">View Enquiries</button>
+      <button onclick="openPage('packages.html')">Manage Packages</button>
+      <button onclick="alert('Destination management will be available in the next step.')">Manage Destinations</button>
+      <button onclick="alert('Enquiry management will be available in the next step.')">View Enquiries</button>
     </div>
     <p id="message">Checking your admin session...</p>
   </section>
@@ -60,13 +63,15 @@ if(!token){
   })
   .then(async response=>{
     const result=await response.json();
+
     if(!response.ok||!result.authenticated){
       sessionStorage.removeItem("travellpartner_admin_token");
       window.location.replace("index.html");
       throw new Error("Session expired");
     }
+
     document.getElementById("message").textContent=
-      "You are securely logged in. Dashboard is ready for setup.";
+      "You are securely logged in. Dashboard is ready.";
   })
   .catch(()=>{
     document.getElementById("message").textContent=
@@ -74,10 +79,15 @@ if(!token){
   });
 }
 
+function openPage(page){
+  window.location.href=page;
+}
+
 document.getElementById("logout").addEventListener("click",()=>{
   sessionStorage.removeItem("travellpartner_admin_token");
   window.location.replace("index.html");
 });
 </script>
+
 </body>
 </html>

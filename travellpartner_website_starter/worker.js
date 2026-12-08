@@ -17,7 +17,7 @@ function cors(request, response) {
 
   if (allowedOrigins.includes(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
     headers.set("Vary", "Origin");
   }
@@ -385,6 +385,231 @@ if (url.pathname === "/api/admin/packages" && request.method === "POST") {
       success: false,
       message: "Unable to save package.",
       detail: error?.message || String(error)
+    }, 500));
+  }
+}
+    
+// ==========================================
+// TRAVELLPARTNER PACKAGE MANAGEMENT API
+// ==========================================
+
+if (url.pathname === "/api/admin/packages" && request.method === "GET") {
+  try {
+    const auth = request.headers.get("Authorization") || "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+    const session = await verify(token, env.SESSION_SECRET || "");
+
+    if (!session || session.sub !== "admin") {
+      return cors(request, json({ success: false, message: "Unauthorized" }, 401));
+    }
+
+    const result = await env.DB.prepare(`
+      SELECT
+        p.id,
+        p.title,
+        p.slug,
+        p.description,
+        p.duration,
+        p.price,
+        p.offer_price,
+        p.image_url,
+        p.status,
+        p.destination_id,
+        d.name AS destination
+      FROM packages p
+      LEFT JOIN destinations d ON p.destination_id = d.id
+      ORDER BY p.id DESC
+    `).all();
+
+    return cors(request, json({
+      success: true,
+      packages: result.results || []
+    }));
+
+  } catch (error) {
+    return cors(request, json({
+      success: false,
+      message: "Unable to fetch packages",
+      detail: error.message
+    }, 500));
+  }
+}
+
+// Edit package
+const packageRoute = url.pathname.match(
+  /^\/api\/admin\/packages\/(\d+)(?:\/(approve|unpublish))?$/
+);
+
+if (packageRoute) {
+  try {
+    const auth = request.headers.get("Authorization") || "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+    const session = await verify(token, env.SESSION_SECRET || "");
+
+    if (!session || session.sub !== "admin") {
+      return cors(request, json({ success: false, message: "Unauthorized" }, 401));
+    }
+
+    const id = Number(packageRoute[1]);
+    const action = packageRoute[2] || null;
+
+    const existing = await env.DB.prepare(
+      "SELECT * FROM packages WHERE id = ?"
+    ).bind(id).first();
+
+    if (!existing) {
+      return cors(request, json({
+        success: false,
+        message: "Package not found"
+      }, 404));
+    }
+
+    // Approve package
+    if (action === "approve" && request.method === "POST") {
+      await env.DB.prepare(
+        "UPDATE packages SET status = 'active' WHERE id = ?"
+      ).bind(id).run();
+
+      return cors(request, json({
+        success: true,
+        message: "Package approved and published"
+      }));
+    }
+
+    // Unpublish package
+    if (action === "unpublish" && request.method === "POST") {
+      await env.DB.prepare(
+        "UPDATE packages SET status = 'draft' WHERE id = ?"
+      ).bind(id).run();
+
+      return cors(request, json({
+        success: true,
+        message: "Package unpublished successfully"
+      }));
+    }
+
+    // Delete package
+    if (!action && request.method === "DELETE") {
+      await env.DB.prepare(
+        "DELETE FROM packages WHERE id = ?"
+      ).bind(id).run();
+
+      return cors(request, json({
+        success: true,
+        message: "Package deleted successfully"
+      }));
+    }
+
+    // Update package details
+    if (!action && request.method === "PUT") {
+      const body = await request.json();
+
+      const title = String(body.title || "").trim();
+      const destination = String(body.destination || "").trim();
+      const duration = String(body.duration || "").trim();
+      const description = String(body.description || "").trim();
+      const price = Number(body.price);
+
+      const offerPrice =
+        body.offerPrice === "" ||
+        body.offerPrice === null ||
+        body.offerPrice === undefined
+          ? null
+          : Number(body.offerPrice);
+
+      const imageUrl = body.imageUrl === undefined
+        ? existing.image_url
+        : String(body.imageUrl || "").trim();
+
+      if (
+        !title || !destination || !duration ||
+        !Number.isFinite(price) || price < 0 ||
+        (offerPrice !== null &&
+          (!Number.isFinite(offerPrice) || offerPrice < 0))
+      ) {
+        return cors(request, json({
+          success: false,
+          message: "Invalid package details"
+        }, 400));
+      }
+
+      const imagePrefix =
+        "https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/main/travellpartner_website_starter/images/";
+
+      if (imageUrl && !imageUrl.startsWith(imagePrefix)) {
+        return cors(request, json({
+          success: false,
+          message: "Invalid package image URL"
+        }, 400));
+      }
+
+      const slugify = value =>
+        value.toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+
+      let destinationRow = await env.DB.prepare(
+        "SELECT id FROM destinations WHERE lower(name) = lower(?) LIMIT 1"
+      ).bind(destination).first();
+
+      if (!destinationRow) {
+        await env.DB.prepare(
+          "INSERT INTO destinations (name, slug, status) VALUES (?, ?, 'draft')"
+        ).bind(destination, slugify(destination)).run();
+
+        destinationRow = await env.DB.prepare(
+          "SELECT id FROM destinations WHERE lower(name) = lower(?) LIMIT 1"
+        ).bind(destination).first();
+      }
+
+      if (!destinationRow) {
+        throw new Error("Unable to find destination");
+      }
+
+      const newSlug =
+        slugify(title) + "-" + crypto.randomUUID().slice(0, 8);
+
+      await env.DB.prepare(`
+        UPDATE packages
+        SET destination_id = ?,
+            title = ?,
+            slug = ?,
+            description = ?,
+            duration = ?,
+            price = ?,
+            offer_price = ?,
+            image_url = ?
+        WHERE id = ?
+      `).bind(
+        destinationRow.id,
+        title,
+        newSlug,
+        description,
+        duration,
+        price,
+        offerPrice,
+        imageUrl || null,
+        id
+      ).run();
+
+      return cors(request, json({
+        success: true,
+        message: "Package updated successfully"
+      }));
+    }
+
+    return cors(request, json({
+      success: false,
+      message: "Method not allowed"
+    }, 405));
+
+  } catch (error) {
+    console.error("Package management error:", error);
+
+    return cors(request, json({
+      success: false,
+      message: "Package management failed",
+      detail: error.message
     }, 500));
   }
 }

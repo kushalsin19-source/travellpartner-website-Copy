@@ -1,17 +1,178 @@
-const PHONE="919899278644";
-const packages=[
-{id:"kashmir",title:"Kashmir Valley Escape",destination:"Srinagar · Gulmarg · Pahalgam",category:"Domestic",duration:"6 Days / 5 Nights",price:"₹24,999",description:"Shikara rides, mountain views and beautiful valley stays.",image:"https://images.unsplash.com/photo-1595815771614-ade9d652a65b?auto=format&fit=crop&w=1000&q=85"},
-{id:"kerala",title:"Kerala Backwater Retreat",destination:"Munnar · Thekkady · Alleppey",category:"Domestic",duration:"6 Days / 5 Nights",price:"₹27,499",description:"Tea gardens, nature escapes and a serene backwater experience.",image:"https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1000&q=85"},
-{id:"bali",title:"Bali Island Discovery",destination:"Ubud · Kuta · Nusa Penida",category:"International",duration:"7 Days / 6 Nights",price:"₹54,999",description:"Tropical landscapes, island adventures and relaxed beach time.",image:"https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1000&q=85"},
-{id:"swiss",title:"Swiss Alpine Highlights",destination:"Zurich · Lucerne · Interlaken",category:"International",duration:"8 Days / 7 Nights",price:"₹1,49,999",description:"Lakeside towns, scenic rail journeys and dramatic alpine views.",image:"https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=1000&q=85"},
-{id:"maldives",title:"Maldives Romantic Escape",destination:"Malé · Private Island Resort",category:"Honeymoon",duration:"5 Days / 4 Nights",price:"₹89,999",description:"Overwater moments, turquoise lagoons and time to unwind together.",image:"https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1000&q=85"},
-{id:"dubai",title:"Dubai City & Desert",destination:"Dubai · Desert Safari · Abu Dhabi",category:"International",duration:"5 Days / 4 Nights",price:"₹42,999",description:"Iconic city sights, desert experiences and memorable evenings.",image:"https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1000&q=85"}];
-const grid=document.getElementById("packageGrid");
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
-function render(filter="All"){const list=packages.filter(p=>filter==="All"||p.category===filter);grid.innerHTML=list.map(p=>`<article class="card"><div class="card-image"><img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy"><span class="category">${esc(p.category)}</span></div><div class="card-body"><div class="meta">${esc(p.destination)} · ${esc(p.duration)}</div><h3>${esc(p.title)}</h3><p class="card-desc">${esc(p.description)}</p><div class="card-bottom"><div><div class="price-label">STARTING FROM / PERSON</div><div class="price">${esc(p.price)}</div></div><a class="enquire" target="_blank" rel="noopener" href="https://wa.me/${PHONE}?text=${encodeURIComponent("Hello Travellpartner, I am interested in "+p.title+". Please share details.")}">ENQUIRE ↗</a></div></div></article>`).join("");}
-document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");render(b.dataset.filter);}));
-document.querySelector(".menu").addEventListener("click",()=>document.getElementById("nav").classList.toggle("open"));
-document.querySelectorAll("nav a").forEach(a=>a.addEventListener("click",()=>document.getElementById("nav").classList.remove("open")));
-document.getElementById("year").textContent=new Date().getFullYear();
-document.getElementById("enquiryForm").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.currentTarget);const msg=`Hello Travellpartner! I'd like to enquire about a holiday.\nName: ${f.get("name")}\nPhone: ${f.get("phone")}\nDestination: ${f.get("destination")||"Not decided"}\nTravel month: ${f.get("month")||"Flexible"}\nTravellers: ${f.get("travellers")}\nDetails: ${f.get("message")||"None"}`;window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`,"_blank","noopener");});
-render();
+
+const PHONE = "919899278644";
+const API_URL = "https://travellpartner-admin-api.kushalsin19.workers.dev/api/public/packages";
+
+const grid = document.getElementById("packageGrid");
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function formatPrice(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "Price on request";
+
+  return "₹" + new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: 0
+  }).format(amount);
+}
+
+function render(packages) {
+  if (!packages.length) {
+    grid.innerHTML = "<p class='package-message'>New holiday packages are coming soon. Contact us to plan a custom holiday.</p>";
+    return;
+  }
+
+  grid.innerHTML = packages.map(p => {
+    const price = Number(p.price);
+    const offerPrice = p.offer_price === null || p.offer_price === ""
+      ? null
+      : Number(p.offer_price);
+
+    const hasDiscount = Number.isFinite(price) &&
+      Number.isFinite(offerPrice) &&
+      offerPrice >= 0 &&
+      offerPrice < price;
+
+    const displayPrice = hasDiscount ? offerPrice : price;
+
+    const image = typeof p.image_url === "string" &&
+      p.image_url.startsWith("https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/")
+        ? `<img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy">`
+        : `<div class="package-image-placeholder">TRAVELL<br>PARTNER</div>`;
+
+    const priceHTML = Number.isFinite(displayPrice)
+      ? `${hasDiscount ? `<div class="old-price">${formatPrice(price)}</div>` : ""}<div class="price">${formatPrice(displayPrice)}</div>`
+      : `<div class="price">Price on request</div>`;
+
+    const message = `Hello Travellpartner, I am interested in ${p.title}. Please share details.`;
+
+    return `
+      <article class="card">
+        <div class="card-image">
+          ${image}
+          <span class="category">HOLIDAY PACKAGE</span>
+        </div>
+        <div class="card-body">
+          <div class="meta">${esc(p.destination || "India")} · ${esc(p.duration || "Custom duration")}</div>
+          <h3>${esc(p.title)}</h3>
+          <p class="card-desc">${esc(p.description || "Contact us for complete package details.")}</p>
+          <div class="card-bottom">
+            <div>
+              <div class="price-label">STARTING FROM / PERSON</div>
+              ${priceHTML}
+            </div>
+            <a class="enquire" target="_blank" rel="noopener"
+              href="https://wa.me/${PHONE}?text=${encodeURIComponent(message)}">
+              ENQUIRE ↗
+            </a>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+async function loadPackages() {
+  grid.innerHTML = "<p class='package-message'>Loading holiday packages...</p>";
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "GET",
+      headers: { "Accept": "application/json" }
+    });
+
+    if (!response.ok) {
+      throw new Error("Unable to load packages.");
+    }
+
+    const data = await response.json();
+
+    if (!data.success || !Array.isArray(data.packages)) {
+      throw new Error("Invalid package data.");
+    }
+
+    window.travellpartnerPackages = data.packages;
+    render(data.packages);
+
+  } catch (error) {
+    console.error("Package loading error:", error);
+    grid.innerHTML = `
+      <p class="package-message">
+        Our holiday packages are temporarily unavailable.
+        Please contact us on WhatsApp for assistance.
+      </p>
+    `;
+  }
+}
+
+// Category filters will be connected when package categories
+// are added to the admin panel and database.
+document.querySelectorAll("[data-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-filter]").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const filter = button.dataset.filter;
+
+    if (filter === "All") {
+      render(window.travellpartnerPackages || []);
+    } else {
+      grid.innerHTML = `
+        <p class="package-message">
+          Category filters will be available soon.
+          Please explore all holidays or contact our team.
+        </p>
+      `;
+    }
+  });
+});
+
+// Mobile navigation
+document.querySelector(".menu").addEventListener("click", () => {
+  document.getElementById("nav").classList.toggle("open");
+});
+
+document.querySelectorAll("nav a").forEach(link => {
+  link.addEventListener("click", () => {
+    document.getElementById("nav").classList.remove("open");
+  });
+});
+
+// Current year
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+
+// WhatsApp enquiry form
+document.getElementById("enquiryForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const form = new FormData(event.currentTarget);
+
+  const message = `Hello Travellpartner! I'd like to enquire about a holiday.
+Name: ${form.get("name")}
+Phone: ${form.get("phone")}
+Destination: ${form.get("destination") || "Not decided"}
+Travel month: ${form.get("month") || "Flexible"}
+Travellers: ${form.get("travellers")}
+Details: ${form.get("message") || "None"}`;
+
+  window.open(
+    `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`,
+    "_blank",
+    "noopener"
+  );
+});
+
+// Load live packages from Cloudflare D1
+window.travellpartnerPackages = [];
+loadPackages();

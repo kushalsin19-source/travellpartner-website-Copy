@@ -165,6 +165,8 @@ const API_BASE = "https://travellpartner-admin-api.kushalsin19.workers.dev";
   for a JWT-shaped token.
 */
 function getAdminToken() {
+  return sessionStorage.getItem("travellpartner_admin_token");
+}
   const possibleKeys = [
     "adminToken",
     "token",

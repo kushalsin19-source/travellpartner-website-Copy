@@ -1,0 +1,502 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Destinations | Travellpartner Admin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px;
+      background: #f4f6f9;
+      color: #202938;
+      font-family: Arial, sans-serif;
+    }
+    .container { max-width: 1150px; margin: auto; }
+    .topbar {
+      display: flex; justify-content: space-between;
+      align-items: center; gap: 15px; flex-wrap: wrap;
+      margin-bottom: 25px;
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .muted { color: #687386; font-size: 14px; }
+    .panel {
+      background: white; padding: 22px; border-radius: 12px;
+      margin-bottom: 22px; box-shadow: 0 2px 10px #1720330d;
+    }
+    h2 { margin: 0 0 18px; font-size: 19px; }
+    .form-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 7px; }
+    input, textarea {
+      width: 100%; padding: 12px; border: 1px solid #d5dbe5;
+      border-radius: 7px; font: inherit; background: white;
+    }
+    textarea { min-height: 105px; resize: vertical; }
+    input:focus, textarea:focus { outline: 2px solid #c5d9ff; border-color: #3975d7; }
+    button, .back-link {
+      display: inline-block; border: 0; border-radius: 7px;
+      padding: 11px 16px; font-weight: 600; cursor: pointer;
+      text-decoration: none; font-size: 14px;
+    }
+    .primary { background: #1769d2; color: white; }
+    .secondary { background: #e9edf3; color: #263348; }
+    .success { background: #16834a; color: white; }
+    .warning { background: #fff0d6; color: #805000; }
+    .danger { background: #fde8e8; color: #a32323; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 17px; }
+    .message { margin-top: 14px; font-size: 14px; }
+    .error { color: #b42318; }
+    .ok { color: #16834a; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    th, td {
+      padding: 13px 11px; border-bottom: 1px solid #edf0f4;
+      text-align: left; vertical-align: middle; font-size: 14px;
+    }
+    th { background: #f8fafc; color: #566174; }
+    .thumb {
+      width: 65px; height: 48px; object-fit: cover;
+      border-radius: 6px; background: #edf0f4;
+    }
+    .status {
+      display: inline-block; padding: 5px 9px; border-radius: 20px;
+      font-size: 12px; font-weight: 700; text-transform: capitalize;
+    }
+    .active { background: #e0f5e9; color: #14743e; }
+    .inactive, .draft { background: #fff0d6; color: #805000; }
+    .small-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .small-actions button { padding: 8px 10px; font-size: 12px; }
+    .hidden { display: none; }
+    .preview { margin-top: 10px; max-width: 160px; max-height: 110px; border-radius: 8px; }
+    @media (max-width: 650px) {
+      body { padding: 14px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+      .panel { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="topbar">
+    <div>
+      <h1>Manage Destinations</h1>
+      <div class="muted">Add, edit and manage your holiday destinations.</div>
+    </div>
+    <a class="back-link secondary" href="/admin/dashboard">← Back to Dashboard</a>
+  </div>
+
+  <section class="panel" id="formPanel">
+    <h2 id="formHeading">Add New Destination</h2>
+
+    <form id="destinationForm">
+      <input type="hidden" id="destinationId">
+
+      <div class="form-grid">
+        <div class="full">
+          <label for="name">Destination Name *</label>
+          <input id="name" type="text" placeholder="Example: Bali, Dubai, Himachal Pradesh" required>
+        </div>
+
+        <div class="full">
+          <label for="description">Destination Description</label>
+          <textarea id="description" placeholder="Write a short description about this destination"></textarea>
+        </div>
+
+        <div class="full">
+          <label for="image">Destination Image (JPG, PNG or WebP; max 3 MB)</label>
+          <input id="image" type="file" accept="image/jpeg,image/png,image/webp">
+          <img id="imagePreview" class="preview hidden" alt="Destination image preview">
+          <div class="muted">Choose an image to upload it to your GitHub repository.</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="saveButton" type="submit">Save Destination</button>
+        <button class="secondary hidden" id="cancelButton" type="button">Cancel Edit</button>
+      </div>
+      <div id="formMessage" class="message"></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="topbar">
+      <div>
+        <h2 style="margin-bottom:5px">All Destinations</h2>
+        <div class="muted">Manage visibility on your public website.</div>
+      </div>
+      <button class="secondary" id="refreshButton" type="button">↻ Refresh</button>
+    </div>
+
+    <div id="listMessage" class="message">Loading destinations...</div>
+
+    <div class="table-wrap">
+      <table id="destinationTable" class="hidden">
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Destination</th>
+            <th>Packages</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="destinationRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const API_BASE = "https://travellpartner-admin-api.kushalsin19.workers.dev";
+
+/*
+  The login page's exact storage key was not established.
+  This checks common token keys and then searches stored values
+  for a JWT-shaped token.
+*/
+function getAdminToken() {
+  const possibleKeys = [
+    "adminToken",
+    "token",
+    "travellpartner_token",
+    "authToken",
+    "admin_token",
+    "sessionToken"
+  ];
+
+  for (const key of possibleKeys) {
+    const value = localStorage.getItem(key) || sessionStorage.getItem(key);
+    if (value && value.split(".").length === 3) return value;
+  }
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const value = localStorage.getItem(localStorage.key(i));
+    if (value && value.split(".").length === 3) return value;
+  }
+
+  for (let i = 0; i < sessionStorage.length; i++) {
+    const value = sessionStorage.getItem(sessionStorage.key(i));
+    if (value && value.split(".").length === 3) return value;
+  }
+
+  return null;
+}
+
+const token = getAdminToken();
+
+const form = document.getElementById("destinationForm");
+const formMessage = document.getElementById("formMessage");
+const listMessage = document.getElementById("listMessage");
+const rows = document.getElementById("destinationRows");
+const table = document.getElementById("destinationTable");
+const saveButton = document.getElementById("saveButton");
+const imageInput = document.getElementById("image");
+const imagePreview = document.getElementById("imagePreview");
+
+let currentImageUrl = "";
+
+function showMessage(element, message, type = "") {
+  element.textContent = message;
+  element.className = "message " + type;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+async function apiRequest(path, options = {}) {
+  if (!token) {
+    throw new Error("Admin session not found. Please log in again, then reopen this page.");
+  }
+
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    headers: {
+      "Authorization": "Bearer " + token,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    }
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (response.status === 401 || response.status === 403) {
+    throw new Error("Your admin session has expired. Please log in again.");
+  }
+
+  if (!response.ok || result.success === false) {
+    throw new Error(result.message || "Request failed. Please try again.");
+  }
+
+  return result;
+}
+
+async function uploadImage(file) {
+  if (!file) return currentImageUrl;
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Please select a JPG, PNG or WebP image.");
+  }
+
+  if (file.size > 3 * 1024 * 1024) {
+    throw new Error("Image size must be 3 MB or less.");
+  }
+
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const data = String(reader.result).split(",")[1];
+      if (!data) reject(new Error("Could not read the selected image."));
+      else resolve(data);
+    };
+    reader.onerror = () => reject(new Error("Unable to read image file."));
+    reader.readAsDataURL(file);
+  });
+
+  const result = await apiRequest("/api/admin/upload-image", {
+    method: "POST",
+    body: JSON.stringify({
+      mimeType: file.type,
+      data: base64
+    })
+  });
+
+  if (!result.imageUrl) {
+    throw new Error("Image upload response did not contain an image URL.");
+  }
+
+  return result.imageUrl;
+}
+
+async function loadDestinations() {
+  table.classList.add("hidden");
+  showMessage(listMessage, "Loading destinations...");
+
+  try {
+    const result = await apiRequest("/api/admin/destinations");
+    const destinations = result.destinations || [];
+
+    rows.innerHTML = "";
+
+    if (!destinations.length) {
+      showMessage(listMessage, "No destinations found. Add your first destination using the form above.");
+      return;
+    }
+
+    destinations.forEach(destination => {
+      const status = String(destination.status || "inactive").toLowerCase();
+      const isActive = status === "active";
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>
+          ${destination.image_url
+            ? `<img class="thumb" src="${escapeHtml(destination.image_url)}" alt="">`
+            : `<div class="thumb"></div>`}
+        </td>
+        <td>
+          <strong>${escapeHtml(destination.name)}</strong>
+          <div class="muted">${escapeHtml(destination.slug || "")}</div>
+        </td>
+        <td>${Number(destination.package_count || 0)}</td>
+        <td><span class="status ${escapeHtml(status)}">${escapeHtml(status)}</span></td>
+        <td>
+          <div class="small-actions">
+            <button class="secondary" data-action="edit" data-id="${Number(destination.id)}">Edit</button>
+            <button class="${isActive ? "warning" : "success"}"
+              data-action="${isActive ? "deactivate" : "activate"}"
+              data-id="${Number(destination.id)}">
+              ${isActive ? "Deactivate" : "Activate"}
+            </button>
+          </div>
+        </td>
+      `;
+
+      rows.appendChild(tr);
+    });
+
+    listMessage.textContent = "";
+    table.classList.remove("hidden");
+
+    rows.querySelectorAll("button[data-action]").forEach(button => {
+      button.addEventListener("click", () => {
+        const id = Number(button.dataset.id);
+        const action = button.dataset.action;
+
+        if (action === "edit") {
+          const destination = destinations.find(item => Number(item.id) === id);
+          if (destination) editDestination(destination);
+        } else {
+          updateStatus(id, action);
+        }
+      });
+    });
+
+  } catch (error) {
+    showMessage(listMessage, error.message, "error");
+  }
+}
+
+function editDestination(destination) {
+  document.getElementById("destinationId").value = destination.id;
+  document.getElementById("name").value = destination.name || "";
+  document.getElementById("description").value = destination.description || "";
+
+  currentImageUrl = destination.image_url || "";
+  imageInput.value = "";
+
+  if (currentImageUrl) {
+    imagePreview.src = currentImageUrl;
+    imagePreview.classList.remove("hidden");
+  } else {
+    imagePreview.classList.add("hidden");
+  }
+
+  document.getElementById("formHeading").textContent = "Edit Destination";
+  saveButton.textContent = "Update Destination";
+  document.getElementById("cancelButton").classList.remove("hidden");
+
+  showMessage(formMessage, "");
+  document.getElementById("formPanel").scrollIntoView({ behavior: "smooth" });
+}
+
+function resetForm() {
+  form.reset();
+  document.getElementById("destinationId").value = "";
+  document.getElementById("formHeading").textContent = "Add New Destination";
+  saveButton.textContent = "Save Destination";
+  document.getElementById("cancelButton").classList.add("hidden");
+  imagePreview.classList.add("hidden");
+  imagePreview.removeAttribute("src");
+  currentImageUrl = "";
+  showMessage(formMessage, "");
+}
+
+async function updateStatus(id, action) {
+  const actionText = action === "activate" ? "activate" : "deactivate";
+
+  if (!confirm(`Are you sure you want to ${actionText} this destination?`)) {
+    return;
+  }
+
+  try {
+    await apiRequest(`/api/admin/destinations/${id}/${action}`, {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+
+    showMessage(listMessage, `Destination ${actionText}d successfully.`, "ok");
+    await loadDestinations();
+  } catch (error) {
+    showMessage(listMessage, error.message, "error");
+  }
+}
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const id = document.getElementById("destinationId").value;
+  const name = document.getElementById("name").value.trim();
+  const description = document.getElementById("description").value.trim();
+  const file = imageInput.files[0];
+
+  if (!name) {
+    showMessage(formMessage, "Please enter a destination name.", "error");
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = id ? "Updating..." : "Saving...";
+  showMessage(formMessage, "Please wait. Saving destination...");
+
+  try {
+    let imageUrl = currentImageUrl;
+
+    if (file) {
+      showMessage(formMessage, "Uploading image to GitHub...");
+      imageUrl = await uploadImage(file);
+    }
+
+    const payload = { name, description, imageUrl };
+
+    const result = await apiRequest(
+      id ? `/api/admin/destinations/${id}` : "/api/admin/destinations",
+      {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload)
+      }
+    );
+
+    resetForm();
+
+    const message = result.message ||
+      (id ? "Destination updated successfully." : "Destination added successfully.");
+
+    showMessage(formMessage, message, "ok");
+    await loadDestinations();
+
+  } catch (error) {
+    showMessage(formMessage, error.message, "error");
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent =
+      document.getElementById("destinationId").value
+        ? "Update Destination"
+        : "Save Destination";
+  }
+});
+
+imageInput.addEventListener("change", () => {
+  const file = imageInput.files[0];
+
+  if (!file) return;
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    showMessage(formMessage, "Please select a JPG, PNG or WebP image.", "error");
+    imageInput.value = "";
+    return;
+  }
+
+  if (file.size > 3 * 1024 * 1024) {
+    showMessage(formMessage, "Image size must be 3 MB or less.", "error");
+    imageInput.value = "";
+    return;
+  }
+
+  imagePreview.src = URL.createObjectURL(file);
+  imagePreview.classList.remove("hidden");
+});
+
+document.getElementById("cancelButton").addEventListener("click", resetForm);
+document.getElementById("refreshButton").addEventListener("click", loadDestinations);
+
+if (!token) {
+  showMessage(
+    listMessage,
+    "Admin login token was not found in browser storage. Please log in again, then reopen this page.",
+    "error"
+  );
+} else {
+  loadDestinations();
+}
+</script>
+</body>
+</html>

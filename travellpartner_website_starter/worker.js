@@ -4,7 +4,8 @@ const allowedOrigins = [
   "https://travellpartner-website-copy.pages.dev"
 ];
 
-const allowedCategories = [
+const allowedCategories = [// PUBLIC - ACTIVE DESTINATIONS
+
   "Domestic",
   "International",
   "Honeymoon",
@@ -314,6 +315,115 @@ export default {
       }));
     }
 
+    // ======================================
+    // PUBLIC - SAVE CUSTOMER ENQUIRY
+    // ======================================
+
+    if (
+      path === "/api/public/enquiries" &&
+      method === "POST"
+    ) {
+      try {
+        if (!env.DB) {
+          return cors(request, json({
+            success: false,
+            message: "Database connection is not configured"
+          }, 500));
+        }
+
+        const contentLength = Number(
+          request.headers.get("Content-Length") || 0
+        );
+
+        if (contentLength > 12000) {
+          return cors(request, json({
+            success: false,
+            message: "Enquiry is too large"
+          }, 413));
+        }
+
+        const body = await request.json();
+
+        const name = String(body.name || "").trim();
+        const phone = String(body.phone || "").trim();
+        const email = String(body.email || "").trim();
+        const destination = String(body.destination || "").trim();
+        const travelMonth = String(body.month || "").trim();
+        const travellerChoice = String(body.travellers || "").trim();
+        const message = String(body.message || "").trim();
+
+        if (!name || !phone) {
+          return cors(request, json({
+            success: false,
+            message: "Name and phone number are required"
+          }, 400));
+        }
+
+        if (
+          name.length > 150 ||
+          phone.length > 40 ||
+          email.length > 254 ||
+          destination.length > 150 ||
+          travelMonth.length > 80 ||
+          travellerChoice.length > 80 ||
+          message.length > 3000
+        ) {
+          return cors(request, json({
+            success: false,
+            message: "One or more enquiry fields are too long"
+          }, 400));
+        }
+
+        const travellerMatch = travellerChoice.match(/\d+/);
+        const travellers = travellerMatch
+          ? Number(travellerMatch[0])
+          : null;
+
+        const finalMessage = [
+          message,
+          travellerChoice === "Family with children"
+            ? "Traveller preference: Family with children"
+            : ""
+        ].filter(Boolean).join("\n");
+
+        const saved = await env.DB.prepare(`
+          INSERT INTO enquiries (
+            customer_name,
+            email,
+            phone,
+            destination,
+            travel_date,
+            travellers,
+            message,
+            status
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'new')
+        `).bind(
+          name,
+          email || null,
+          phone,
+          destination || null,
+          travelMonth || null,
+          travellers,
+          finalMessage || null
+        ).run();
+
+        return cors(request, json({
+          success: true,
+          message: "Your enquiry has been received",
+          enquiryId: saved.meta.last_row_id
+        }, 201));
+
+      } catch (error) {
+        console.error("Public enquiry error:", error);
+
+        return cors(request, json({
+          success: false,
+          message: "Unable to save your enquiry"
+        }, 500));
+      }
+    }
+    
     // ======================================
     // PUBLIC - ACTIVE DESTINATIONS
     // ======================================
@@ -1170,6 +1280,126 @@ export default {
           success: false,
           message: "Package management failed",
           detail: error?.message || String(error)
+        }, 500));
+      }
+    }
+
+    // ======================================
+    // ADMIN - LIST ALL ENQUIRIES
+    // ======================================
+
+    if (
+      path === "/api/admin/enquiries" &&
+      method === "GET"
+    ) {
+      try {
+        const session = await authenticate(request, env);
+
+        if (!session) {
+          return cors(request, json({
+            success: false,
+            message: "Unauthorized"
+          }, 401));
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            id,
+            customer_name,
+            email,
+            phone,
+            destination,
+            travel_date,
+            travellers,
+            message,
+            status,
+            created_at
+          FROM enquiries
+          ORDER BY id DESC
+        `).all();
+
+        return cors(request, json({
+          success: true,
+          enquiries: result.results || []
+        }));
+
+      } catch (error) {
+        console.error("Enquiry listing error:", error);
+
+        return cors(request, json({
+          success: false,
+          message: "Unable to fetch enquiries"
+        }, 500));
+      }
+    }
+
+    // ======================================
+    // ADMIN - UPDATE ENQUIRY STATUS
+    // ======================================
+
+    const enquiryStatusRoute = path.match(
+      /^\/api\/admin\/enquiries\/(\d+)\/status$/
+    );
+
+    if (
+      enquiryStatusRoute &&
+      method === "PUT"
+    ) {
+      try {
+        const session = await authenticate(request, env);
+
+        if (!session) {
+          return cors(request, json({
+            success: false,
+            message: "Unauthorized"
+          }, 401));
+        }
+
+        const id = Number(enquiryStatusRoute[1]);
+        const body = await request.json();
+        const status = String(body.status || "").toLowerCase();
+
+        const allowedStatuses = [
+          "new",
+          "contacted",
+          "converted",
+          "closed"
+        ];
+
+        if (!allowedStatuses.includes(status)) {
+          return cors(request, json({
+            success: false,
+            message: "Invalid enquiry status"
+          }, 400));
+        }
+
+        const existing = await env.DB.prepare(
+          "SELECT id FROM enquiries WHERE id = ?"
+        ).bind(id).first();
+
+        if (!existing) {
+          return cors(request, json({
+            success: false,
+            message: "Enquiry not found"
+          }, 404));
+        }
+
+        await env.DB.prepare(
+          "UPDATE enquiries SET status = ? WHERE id = ?"
+        ).bind(status, id).run();
+
+        return cors(request, json({
+          success: true,
+          message: "Enquiry status updated successfully",
+          status
+        }));
+
+      } catch (error) {
+        console.error("Enquiry status update error:", error);
+
+        return cors(request, json({
+          success: false,
+          message: "Unable to update enquiry status"
         }, 500));
       }
     }

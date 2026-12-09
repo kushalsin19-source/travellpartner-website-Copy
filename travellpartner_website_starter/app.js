@@ -23,52 +23,80 @@ function formatPrice(value) {
   }).format(amount);
 }
 
+// Render packages on the homepage
 function render(packages) {
   if (!packages.length) {
-    grid.innerHTML = "<p class='package-message'>New holiday packages are coming soon. Contact us to plan a custom holiday.</p>";
+    grid.innerHTML = `
+      <p class="package-message">
+        No packages found in this category.
+        Contact us to plan a customised holiday.
+      </p>`;
     return;
   }
 
   grid.innerHTML = packages.map(p => {
     const price = Number(p.price);
-    const offerPrice = p.offer_price === null || p.offer_price === ""
-      ? null
-      : Number(p.offer_price);
 
-    const hasDiscount = Number.isFinite(price) &&
+    const offerPrice =
+      p.offer_price === null || p.offer_price === ""
+        ? null
+        : Number(p.offer_price);
+
+    const hasDiscount =
+      Number.isFinite(price) &&
       Number.isFinite(offerPrice) &&
       offerPrice >= 0 &&
       offerPrice < price;
 
     const displayPrice = hasDiscount ? offerPrice : price;
 
-    const image = typeof p.image_url === "string" &&
-      p.image_url.startsWith("https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/")
+    const image =
+      typeof p.image_url === "string" &&
+      p.image_url.startsWith(
+        "https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/"
+      )
         ? `<img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy">`
         : `<div class="package-image-placeholder">TRAVELL<br>PARTNER</div>`;
 
     const priceHTML = Number.isFinite(displayPrice)
-      ? `${hasDiscount ? `<div class="old-price">${formatPrice(price)}</div>` : ""}<div class="price">${formatPrice(displayPrice)}</div>`
+      ? `
+        ${hasDiscount
+          ? `<div class="old-price">${formatPrice(price)}</div>`
+          : ""}
+        <div class="price">${formatPrice(displayPrice)}</div>`
       : `<div class="price">Price on request</div>`;
 
-    const message = `Hello Travellpartner, I am interested in ${p.title}. Please share details.`;
+    const message =
+      `Hello Travellpartner, I am interested in ${p.title}. Please share details.`;
 
     return `
       <article class="card">
         <div class="card-image">
           ${image}
-          <span class="category">HOLIDAY PACKAGE</span>
+          <span class="category">${esc(p.category || "HOLIDAY PACKAGE")}</span>
         </div>
+
         <div class="card-body">
-          <div class="meta">${esc(p.destination || "India")} · ${esc(p.duration || "Custom duration")}</div>
+          <div class="meta">
+            ${esc(p.destination || "India")} ·
+            ${esc(p.duration || "Custom duration")}
+          </div>
+
           <h3>${esc(p.title)}</h3>
-          <p class="card-desc">${esc(p.description || "Contact us for complete package details.")}</p>
+
+          <p class="card-desc">
+            ${esc(p.description || "Contact us for complete package details.")}
+          </p>
+
           <div class="card-bottom">
             <div>
               <div class="price-label">STARTING FROM / PERSON</div>
               ${priceHTML}
             </div>
-            <a class="enquire" target="_blank" rel="noopener"
+
+            <a class="enquire"
+              target="_blank"
+              rel="noopener"
               href="https://wa.me/${PHONE}?text=${encodeURIComponent(message)}">
               ENQUIRE ↗
             </a>
@@ -79,8 +107,37 @@ function render(packages) {
   }).join("");
 }
 
+// Connect homepage category filters
+function setupFilters() {
+  const buttons = document.querySelectorAll("[data-filter]");
+
+  buttons.forEach(button => {
+    button.addEventListener("click", () => {
+      buttons.forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+
+      const filter = button.dataset.filter;
+      const allPackages = window.travellpartnerPackages || [];
+
+      let filteredPackages;
+
+      if (filter === "All") {
+        filteredPackages = allPackages;
+      } else {
+        filteredPackages = allPackages.filter(p =>
+          String(p.category || "").toLowerCase() === filter.toLowerCase()
+        );
+      }
+
+      render(filteredPackages);
+    });
+  });
+}
+
+// Load live packages from Cloudflare D1
 async function loadPackages() {
-  grid.innerHTML = "<p class='package-message'>Loading holiday packages...</p>";
+  grid.innerHTML =
+    "<p class='package-message'>Loading holiday packages...</p>";
 
   try {
     const response = await fetch(API_URL, {
@@ -99,43 +156,25 @@ async function loadPackages() {
     }
 
     window.travellpartnerPackages = data.packages;
+
+    // Reset to All holidays when packages load
+    const buttons = document.querySelectorAll("[data-filter]");
+    buttons.forEach(button => {
+      button.classList.toggle("active", button.dataset.filter === "All");
+    });
+
     render(data.packages);
 
   } catch (error) {
     console.error("Package loading error:", error);
+
     grid.innerHTML = `
       <p class="package-message">
         Our holiday packages are temporarily unavailable.
         Please contact us on WhatsApp for assistance.
-      </p>
-    `;
+      </p>`;
   }
 }
-
-// Category filters will be connected when package categories
-// are added to the admin panel and database.
-document.querySelectorAll("[data-filter]").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll("[data-filter]").forEach(item => {
-      item.classList.remove("active");
-    });
-
-    button.classList.add("active");
-
-    const filter = button.dataset.filter;
-
-    if (filter === "All") {
-      render(window.travellpartnerPackages || []);
-    } else {
-      grid.innerHTML = `
-        <p class="package-message">
-          Category filters will be available soon.
-          Please explore all holidays or contact our team.
-        </p>
-      `;
-    }
-  });
-});
 
 // Mobile navigation
 document.querySelector(".menu").addEventListener("click", () => {
@@ -173,6 +212,7 @@ Details: ${form.get("message") || "None"}`;
   );
 });
 
-// Load live packages from Cloudflare D1
+// Initialise filters and load packages
 window.travellpartnerPackages = [];
+setupFilters();
 loadPackages();

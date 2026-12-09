@@ -45,7 +45,7 @@ button:hover{opacity:.85}
     <div class="actions">
       <button onclick="openPage('packages.html')">Manage Packages</button>
       <button onclick="openPage('destinations.html')">Manage Destinations</button>
-      <button onclick="alert('Enquiry management will be available in the next step.')">View Enquiries</button>
+      <button onclick="openPage('enquiries.html')">View Enquiries</button>
     </div>
     <p id="message">Checking your admin session...</p>
   </section>
@@ -58,25 +58,60 @@ const token=sessionStorage.getItem("travellpartner_admin_token");
 if(!token){
   window.location.replace("index.html");
 }else{
-  fetch(`${API}/api/auth/me`,{
-    headers:{Authorization:`Bearer ${token}`}
-  })
-  .then(async response=>{
-    const result=await response.json();
+  async function loadDashboard(){
+    try{
+      const authResponse=await fetch(`${API}/api/auth/me`,{
+        headers:{Authorization:`Bearer ${token}`}
+      });
 
-    if(!response.ok||!result.authenticated){
-      sessionStorage.removeItem("travellpartner_admin_token");
-      window.location.replace("index.html");
-      throw new Error("Session expired");
+      const auth=await authResponse.json();
+
+      if(!authResponse.ok||!auth.authenticated){
+        sessionStorage.removeItem("travellpartner_admin_token");
+        window.location.replace("index.html");
+        return;
+      }
+
+      const headers={Authorization:`Bearer ${token}`};
+
+      const [packagesResponse,destinationsResponse,enquiriesResponse]=
+        await Promise.all([
+          fetch(`${API}/api/admin/packages`,{headers}),
+          fetch(`${API}/api/admin/destinations`,{headers}),
+          fetch(`${API}/api/admin/enquiries`,{headers})
+        ]);
+
+      const [packagesData,destinationsData,enquiriesData]=
+        await Promise.all([
+          packagesResponse.json(),
+          destinationsResponse.json(),
+          enquiriesResponse.json()
+        ]);
+
+      if(!packagesResponse.ok||!destinationsResponse.ok||!enquiriesResponse.ok){
+        throw new Error("Unable to load dashboard counts.");
+      }
+
+      document.getElementById("packages").textContent=
+        (packagesData.packages||[]).length;
+
+      document.getElementById("destinations").textContent=
+        (destinationsData.destinations||[]).length;
+
+      document.getElementById("enquiries").textContent=
+        (enquiriesData.enquiries||[]).length;
+
+      document.getElementById("message").textContent=
+        "You are securely logged in. Dashboard is ready.";
+
+    }catch(error){
+      document.getElementById("message").textContent=
+        "Unable to load dashboard data. Please refresh the page.";
+      console.error(error);
     }
+  }
 
-    document.getElementById("message").textContent=
-      "You are securely logged in. Dashboard is ready.";
-  })
-  .catch(()=>{
-    document.getElementById("message").textContent=
-      "Unable to verify session. Please log in again.";
-  });
+  loadDashboard();
 }
 
 function openPage(page){

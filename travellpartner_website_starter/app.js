@@ -192,25 +192,87 @@ document.getElementById("year").textContent =
   new Date().getFullYear();
 
 
-// WhatsApp enquiry form
-document.getElementById("enquiryForm").addEventListener("submit", event => {
+
+// WhatsApp enquiry form - Save to database and open WhatsApp
+document.getElementById("enquiryForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const form = new FormData(event.currentTarget);
 
-  const message = `Hello Travellpartner! I'd like to enquire about a holiday.
-Name: ${form.get("name")}
-Phone: ${form.get("phone")}
-Destination: ${form.get("destination") || "Not decided"}
-Travel month: ${form.get("month") || "Flexible"}
-Travellers: ${form.get("travellers")}
-Details: ${form.get("message") || "None"}`;
+  const enquiry = {
+    name: form.get("name"),
+    phone: form.get("phone"),
+    destination: form.get("destination") || "",
+    month: form.get("month") || "",
+    travellers: form.get("travellers") || "",
+    message: form.get("message") || ""
+  };
 
-  window.open(
-    `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`,
-    "_blank",
-    "noopener"
+  const whatsappMessage = `Hello Travellpartner! I'd like to enquire about a holiday.
+Name: ${enquiry.name}
+Phone: ${enquiry.phone}
+Destination: ${enquiry.destination || "Not decided"}
+Travel month: ${enquiry.month || "Flexible"}
+Travellers: ${enquiry.travellers}
+Details: ${enquiry.message || "None"}`;
+
+  // Open a blank tab immediately to avoid popup blocking
+  const whatsappWindow = window.open("about:blank", "_blank");
+
+  const submitButton = event.currentTarget.querySelector(
+    'button[type="submit"]'
   );
+
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting enquiry...";
+  }
+
+  try {
+    const response = await fetch(
+      "https://travellpartner-admin-api.kushalsin19.workers.dev/api/public/enquiries",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(enquiry)
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Unable to save enquiry.");
+    }
+
+    const whatsappURL =
+      `https://wa.me/${PHONE}?text=${encodeURIComponent(whatsappMessage)}`;
+
+    if (whatsappWindow && !whatsappWindow.closed) {
+      whatsappWindow.location.href = whatsappURL;
+    } else {
+      window.location.href = whatsappURL;
+    }
+
+  } catch (error) {
+    if (whatsappWindow && !whatsappWindow.closed) {
+      whatsappWindow.close();
+    }
+
+    console.error("Enquiry submission error:", error);
+
+    alert(
+      "Sorry, your enquiry could not be saved. Please try again. " +
+      (error.message || "")
+    );
+
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "Send enquiry on WhatsApp ↗";
+    }
+  }
 });
 
 // Initialise filters and load packages

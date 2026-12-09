@@ -198,15 +198,12 @@ document.getElementById("enquiryForm").addEventListener("submit", event => {
 
   const form = new FormData(event.currentTarget);
 
-  const hotelTypes = form.getAll("hotelType");
-
   const message = `Hello Travellpartner! I'd like to enquire about a holiday.
 Name: ${form.get("name")}
 Phone: ${form.get("phone")}
 Destination: ${form.get("destination") || "Not decided"}
 Travel month: ${form.get("month") || "Flexible"}
 Travellers: ${form.get("travellers")}
-Hotel Category: ${hotelTypes.length ? hotelTypes.join(", ") : "Not specified"}
 Details: ${form.get("message") || "None"}`;
 
   window.open(

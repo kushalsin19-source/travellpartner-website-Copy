@@ -14,6 +14,10 @@ const allowedCategories = [
 const IMAGE_PREFIX =
   "https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/main/travellpartner_website_starter/images/";
 
+// ==========================================
+// COMMON HELPERS
+// ==========================================
+
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -30,8 +34,14 @@ function cors(request, response) {
 
   if (allowedOrigins.includes(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    headers.set(
+      "Access-Control-Allow-Methods",
+      "GET, POST, PUT, DELETE, OPTIONS"
+    );
+    headers.set(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization"
+    );
     headers.set("Vary", "Origin");
   }
 
@@ -43,6 +53,7 @@ function cors(request, response) {
 
 function encode(bytes) {
   let binary = "";
+
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
@@ -54,8 +65,12 @@ function encode(bytes) {
 }
 
 function decode(value) {
-  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+  const base64 = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const padded =
+    base64 + "=".repeat((4 - base64.length % 4) % 4);
 
   return Uint8Array.from(
     atob(padded),
@@ -88,6 +103,7 @@ async function sign(payload, secret) {
 async function verify(token, secret) {
   try {
     const parts = token.split(".");
+
     if (parts.length !== 2) return null;
 
     const key = await crypto.subtle.importKey(
@@ -111,7 +127,10 @@ async function verify(token, secret) {
       new TextDecoder().decode(decode(parts[0]))
     );
 
-    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
+    if (
+      !payload.exp ||
+      payload.exp < Math.floor(Date.now() / 1000)
+    ) {
       return null;
     }
 
@@ -127,17 +146,34 @@ function slugify(value) {
     .replace(/^-|-$/g, "");
 }
 
+function validImageUrl(imageUrl) {
+  return !imageUrl || imageUrl.startsWith(IMAGE_PREFIX);
+}
+
+function validateCategory(category) {
+  return allowedCategories.includes(category);
+}
+
 async function authenticate(request, env) {
   const auth = request.headers.get("Authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+
+  const token = auth.startsWith("Bearer ")
+    ? auth.slice(7)
+    : "";
 
   const session = await verify(
     token,
     env.SESSION_SECRET || ""
   );
 
-  return session && session.sub === "admin" ? session : null;
+  return session && session.sub === "admin"
+    ? session
+    : null;
 }
+
+// ==========================================
+// DESTINATION HELPER
+// ==========================================
 
 async function getDestination(env, destination) {
   let row = await env.DB.prepare(
@@ -165,39 +201,38 @@ async function getDestination(env, destination) {
   return row;
 }
 
-function validImageUrl(imageUrl) {
-  return !imageUrl || imageUrl.startsWith(IMAGE_PREFIX);
-}
-
-function validateCategory(category) {
-  return allowedCategories.includes(category);
-}
+// ==========================================
+// MAIN WORKER
+// ==========================================
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
 
-    // CORS preflight
-    if (request.method === "OPTIONS") {
-      return cors(request, new Response(null, { status: 204 }));
+    if (method === "OPTIONS") {
+      return cors(request, new Response(null, {
+        status: 204
+      }));
     }
 
-    // Health check
-    if (url.pathname === "/api/health") {
+    // ======================================
+    // HEALTH CHECK
+    // ======================================
+
+    if (path === "/api/health") {
       return cors(request, json({
         success: true,
         message: "Travellpartner API is running"
       }));
     }
 
-    // ==========================================
+    // ======================================
     // ADMIN LOGIN
-    // ==========================================
+    // ======================================
 
-    if (
-      url.pathname === "/api/auth/login" &&
-      request.method === "POST"
-    ) {
+    if (path === "/api/auth/login" && method === "POST") {
       try {
         if (
           !env.ADMIN_EMAIL ||
@@ -249,8 +284,9 @@ export default {
           token,
           expiresIn: 3600
         }));
+      } catch (error) {
+        console.error("Login error:", error);
 
-      } catch {
         return cors(request, json({
           success: false,
           message: "Unable to process login"
@@ -258,14 +294,11 @@ export default {
       }
     }
 
-    // ==========================================
+    // ======================================
     // CHECK ADMIN SESSION
-    // ==========================================
+    // ======================================
 
-    if (
-      url.pathname === "/api/auth/me" &&
-      request.method === "GET"
-    ) {
+    if (path === "/api/auth/me" && method === "GET") {
       const session = await authenticate(request, env);
 
       if (!session) {
@@ -281,13 +314,61 @@ export default {
       }));
     }
 
-    // ==========================================
-    // PUBLIC WEBSITE - ACTIVE PACKAGES
-    // ==========================================
+    // ======================================
+    // PUBLIC - ACTIVE DESTINATIONS
+    // ======================================
 
     if (
-      url.pathname === "/api/public/packages" &&
-      request.method === "GET"
+      path === "/api/public/destinations" &&
+      method === "GET"
+    ) {
+      try {
+        if (!env.DB) {
+          return cors(request, json({
+            success: false,
+            message: "Database connection is not configured"
+          }, 500));
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            d.id,
+            d.name,
+            d.slug,
+            d.description,
+            d.image_url,
+            d.status,
+            COUNT(p.id) AS package_count
+          FROM destinations d
+          LEFT JOIN packages p
+            ON p.destination_id = d.id
+            AND lower(p.status) = 'active'
+          WHERE lower(d.status) = 'active'
+          GROUP BY d.id
+          ORDER BY d.name ASC
+        `).all();
+
+        return cors(request, json({
+          success: true,
+          destinations: result.results || []
+        }));
+      } catch (error) {
+        console.error("Public destinations error:", error);
+
+        return cors(request, json({
+          success: false,
+          message: "Unable to load destinations"
+        }, 500));
+      }
+    }
+
+    // ======================================
+    // PUBLIC - ACTIVE PACKAGES
+    // ======================================
+
+    if (
+      path === "/api/public/packages" &&
+      method === "GET"
     ) {
       try {
         if (!env.DB) {
@@ -313,6 +394,7 @@ export default {
           LEFT JOIN destinations d
             ON p.destination_id = d.id
           WHERE lower(p.status) = 'active'
+            AND lower(d.status) = 'active'
           ORDER BY p.id DESC
         `).all();
 
@@ -320,7 +402,6 @@ export default {
           success: true,
           packages: result.results || []
         }));
-
       } catch (error) {
         console.error("Public packages error:", error);
 
@@ -331,13 +412,13 @@ export default {
       }
     }
 
-    // ==========================================
-    // ADMIN - UPLOAD PACKAGE IMAGE TO GITHUB
-    // ==========================================
+    // ======================================
+    // ADMIN - UPLOAD IMAGE TO GITHUB
+    // ======================================
 
     if (
-      url.pathname === "/api/admin/upload-image" &&
-      request.method === "POST"
+      path === "/api/admin/upload-image" &&
+      method === "POST"
     ) {
       try {
         const session = await authenticate(request, env);
@@ -367,7 +448,7 @@ export default {
         if (
           !allowedTypes[body.mimeType] ||
           typeof body.data !== "string" ||
-          body.data.length > 4_200_000 ||
+          body.data.length > 4200000 ||
           !/^[A-Za-z0-9+/]+={0,2}$/.test(body.data)
         ) {
           return cors(request, json({
@@ -379,11 +460,11 @@ export default {
         const filename =
           `${crypto.randomUUID()}.${allowedTypes[body.mimeType]}`;
 
-        const path =
+        const imagePath =
           `travellpartner_website_starter/images/${filename}`;
 
         const githubResponse = await fetch(
-          `https://api.github.com/repos/kushalsin19-source/travellpartner-website-Copy/contents/${path}`,
+          `https://api.github.com/repos/kushalsin19-source/travellpartner-website-Copy/contents/${imagePath}`,
           {
             method: "PUT",
             headers: {
@@ -394,7 +475,7 @@ export default {
               "User-Agent": "Travellpartner-Admin-Image-Uploader"
             },
             body: JSON.stringify({
-              message: `Upload travel package image ${filename}`,
+              message: `Upload travel image ${filename}`,
               content: body.data,
               branch: "main"
             })
@@ -404,6 +485,7 @@ export default {
         const responseText = await githubResponse.text();
 
         let result;
+
         try {
           result = JSON.parse(responseText);
         } catch {
@@ -413,10 +495,12 @@ export default {
         }
 
         if (!githubResponse.ok) {
+          console.error("GitHub upload error:", result);
+
           return cors(request, json({
             success: false,
             message: "GitHub upload failed",
-            detail: result.message || "Please check repository permissions."
+            detail: result.message || "Check GitHub repository permissions."
           }, 502));
         }
 
@@ -424,9 +508,8 @@ export default {
           success: true,
           message: "Image uploaded successfully",
           imageUrl: result.content.download_url,
-          path
+          path: imagePath
         }));
-
       } catch (error) {
         console.error("Image upload error:", error);
 
@@ -438,13 +521,307 @@ export default {
       }
     }
 
-    // ==========================================
-    // ADMIN - CREATE PACKAGE
-    // ==========================================
+    // ======================================
+    // ADMIN - LIST ALL DESTINATIONS
+    // ======================================
 
     if (
-      url.pathname === "/api/admin/packages" &&
-      request.method === "POST"
+      path === "/api/admin/destinations" &&
+      method === "GET"
+    ) {
+      try {
+        const session = await authenticate(request, env);
+
+        if (!session) {
+          return cors(request, json({
+            success: false,
+            message: "Unauthorized"
+          }, 401));
+        }
+
+        const result = await env.DB.prepare(`
+          SELECT
+            d.id,
+            d.name,
+            d.slug,
+            d.description,
+            d.image_url,
+            d.status,
+            d.created_at,
+            COUNT(p.id) AS package_count
+          FROM destinations d
+          LEFT JOIN packages p
+            ON p.destination_id = d.id
+          GROUP BY d.id
+          ORDER BY d.id DESC
+        `).all();
+
+        return cors(request, json({
+          success: true,
+          destinations: result.results || []
+        }));
+      } catch (error) {
+        console.error("Destination listing error:", error);
+
+        return cors(request, json({
+          success: false,
+          message: "Unable to fetch destinations",
+          detail: error?.message || String(error)
+        }, 500));
+      }
+    }
+
+    // ======================================
+    // ADMIN - CREATE DESTINATION
+    // ======================================
+
+    if (
+      path === "/api/admin/destinations" &&
+      method === "POST"
+    ) {
+      try {
+        const session = await authenticate(request, env);
+
+        if (!session) {
+          return cors(request, json({
+            success: false,
+            message: "Unauthorized"
+          }, 401));
+        }
+
+        const body = await request.json();
+
+        const name = String(body.name || "").trim();
+        const description = String(body.description || "").trim();
+        const imageUrl = String(body.imageUrl || "").trim();
+
+        if (!name || name.length > 150) {
+          return cors(request, json({
+            success: false,
+            message: "Destination name is required (maximum 150 characters)."
+          }, 400));
+        }
+
+        if (description.length > 10000) {
+          return cors(request, json({
+            success: false,
+            message: "Description is too long."
+          }, 400));
+        }
+
+        if (!validImageUrl(imageUrl)) {
+          return cors(request, json({
+            success: false,
+            message: "Invalid destination image URL."
+          }, 400));
+        }
+
+        const existing = await env.DB.prepare(
+          "SELECT id FROM destinations WHERE lower(name) = lower(?) LIMIT 1"
+        ).bind(name).first();
+
+        if (existing) {
+          return cors(request, json({
+            success: false,
+            message: "This destination already exists."
+          }, 409));
+        }
+
+        const slug = slugify(name);
+
+        const saved = await env.DB.prepare(`
+          INSERT INTO destinations
+          (name, slug, description, image_url, status)
+          VALUES (?, ?, ?, ?, 'inactive')
+        `).bind(
+          name,
+          slug,
+          description,
+          imageUrl || null
+        ).run();
+
+        return cors(request, json({
+          success: true,
+          message: "Destination created successfully. Activate it when ready.",
+          destinationId: saved.meta.last_row_id,
+          status: "inactive"
+        }, 201));
+      } catch (error) {
+        console.error("Create destination error:", error);
+
+        return cors(request, json({
+          success: false,
+          message: "Unable to create destination.",
+          detail: error?.message || String(error)
+        }, 500));
+      }
+    }
+
+    // ======================================
+    // ADMIN - EDIT / ACTIVATE / DEACTIVATE
+    // ======================================
+
+    const destinationRoute = path.match(
+      /^\/api\/admin\/destinations\/(\d+)(?:\/(activate|deactivate))?$/
+    );
+
+    if (destinationRoute) {
+      try {
+        const session = await authenticate(request, env);
+
+        if (!session) {
+          return cors(request, json({
+            success: false,
+            message: "Unauthorized"
+          }, 401));
+        }
+
+        if (!env.DB) {
+          return cors(request, json({
+            success: false,
+            message: "Database connection is not configured"
+          }, 500));
+        }
+
+        const id = Number(destinationRoute[1]);
+        const action = destinationRoute[2] || null;
+
+        const existing = await env.DB.prepare(
+          "SELECT * FROM destinations WHERE id = ?"
+        ).bind(id).first();
+
+        if (!existing) {
+          return cors(request, json({
+            success: false,
+            message: "Destination not found"
+          }, 404));
+        }
+
+        // ACTIVATE DESTINATION
+
+        if (action === "activate" && method === "POST") {
+          await env.DB.prepare(
+            "UPDATE destinations SET status = 'active' WHERE id = ?"
+          ).bind(id).run();
+
+          return cors(request, json({
+            success: true,
+            message: "Destination activated successfully"
+          }));
+        }
+
+        // DEACTIVATE DESTINATION
+
+        if (action === "deactivate" && method === "POST") {
+          await env.DB.prepare(
+            "UPDATE destinations SET status = 'inactive' WHERE id = ?"
+          ).bind(id).run();
+
+          return cors(request, json({
+            success: true,
+            message: "Destination deactivated successfully. Existing packages have been preserved."
+          }));
+        }
+
+        // EDIT DESTINATION
+
+        if (!action && method === "PUT") {
+          const body = await request.json();
+
+          const name = String(
+            body.name === undefined ? existing.name : body.name
+          ).trim();
+
+          const description = String(
+            body.description === undefined
+              ? existing.description || ""
+              : body.description
+          ).trim();
+
+          const imageUrl = body.imageUrl === undefined
+            ? existing.image_url || ""
+            : String(body.imageUrl || "").trim();
+
+          if (!name || name.length > 150) {
+            return cors(request, json({
+              success: false,
+              message: "Valid destination name is required."
+            }, 400));
+          }
+
+          if (description.length > 10000) {
+            return cors(request, json({
+              success: false,
+              message: "Description is too long."
+            }, 400));
+          }
+
+          if (!validImageUrl(imageUrl)) {
+            return cors(request, json({
+              success: false,
+              message: "Invalid destination image URL."
+            }, 400));
+          }
+
+          const duplicate = await env.DB.prepare(`
+            SELECT id FROM destinations
+            WHERE lower(name) = lower(?)
+            AND id != ?
+            LIMIT 1
+          `).bind(name, id).first();
+
+          if (duplicate) {
+            return cors(request, json({
+              success: false,
+              message: "Another destination already uses this name."
+            }, 409));
+          }
+
+          await env.DB.prepare(`
+            UPDATE destinations
+            SET
+              name = ?,
+              slug = ?,
+              description = ?,
+              image_url = ?
+            WHERE id = ?
+          `).bind(
+            name,
+            slugify(name),
+            description,
+            imageUrl || null,
+            id
+          ).run();
+
+          return cors(request, json({
+            success: true,
+            message: "Destination updated successfully"
+          }));
+        }
+
+        return cors(request, json({
+          success: false,
+          message: "Method not allowed"
+        }, 405));
+
+      } catch (error) {
+        console.error("Destination management error:", error);
+
+        return cors(request, json({
+          success: false,
+          message: "Destination management failed",
+          detail: error?.message || String(error)
+        }, 500));
+      }
+    }
+
+    // ======================================
+    // ADMIN - CREATE PACKAGE
+    // ======================================
+
+    if (
+      path === "/api/admin/packages" &&
+      method === "POST"
     ) {
       try {
         const session = await authenticate(request, env);
@@ -552,7 +929,6 @@ export default {
           status: "draft",
           category
         }));
-
       } catch (error) {
         console.error("Package save error:", error);
 
@@ -564,13 +940,13 @@ export default {
       }
     }
 
-    // ==========================================
+    // ======================================
     // ADMIN - LIST ALL PACKAGES
-    // ==========================================
+    // ======================================
 
     if (
-      url.pathname === "/api/admin/packages" &&
-      request.method === "GET"
+      path === "/api/admin/packages" &&
+      method === "GET"
     ) {
       try {
         const session = await authenticate(request, env);
@@ -606,7 +982,6 @@ export default {
           success: true,
           packages: result.results || []
         }));
-
       } catch (error) {
         console.error("Admin package listing error:", error);
 
@@ -618,11 +993,12 @@ export default {
       }
     }
 
-    // ==========================================
-    // ADMIN - EDIT, PUBLISH, UNPUBLISH, DELETE
-    // ==========================================
+    // ======================================
+    // ADMIN - EDIT / PUBLISH / UNPUBLISH /
+    // DELETE PACKAGES
+    // ======================================
 
-    const packageRoute = url.pathname.match(
+    const packageRoute = path.match(
       /^\/api\/admin\/packages\/(\d+)(?:\/(approve|unpublish))?$/
     );
 
@@ -658,11 +1034,7 @@ export default {
           }, 404));
         }
 
-        // Publish package
-        if (
-          action === "approve" &&
-          request.method === "POST"
-        ) {
+        if (action === "approve" && method === "POST") {
           await env.DB.prepare(
             "UPDATE packages SET status = 'active' WHERE id = ?"
           ).bind(id).run();
@@ -673,11 +1045,7 @@ export default {
           }));
         }
 
-        // Unpublish package
-        if (
-          action === "unpublish" &&
-          request.method === "POST"
-        ) {
+        if (action === "unpublish" && method === "POST") {
           await env.DB.prepare(
             "UPDATE packages SET status = 'draft' WHERE id = ?"
           ).bind(id).run();
@@ -688,11 +1056,7 @@ export default {
           }));
         }
 
-        // Delete package
-        if (
-          !action &&
-          request.method === "DELETE"
-        ) {
+        if (!action && method === "DELETE") {
           await env.DB.prepare(
             "DELETE FROM packages WHERE id = ?"
           ).bind(id).run();
@@ -703,11 +1067,7 @@ export default {
           }));
         }
 
-        // Edit package
-        if (
-          !action &&
-          request.method === "PUT"
-        ) {
+        if (!action && method === "PUT") {
           const body = await request.json();
 
           const title = String(body.title || "").trim();
@@ -753,7 +1113,7 @@ export default {
           if (!validImageUrl(imageUrl)) {
             return cors(request, json({
               success: false,
-              message: "Invalid package image URL"
+              message: "Invalid package image URL."
             }, 400));
           }
 
@@ -814,9 +1174,9 @@ export default {
       }
     }
 
-    // ==========================================
-    // UNKNOWN API ROUTE
-    // ==========================================
+    // ======================================
+    // UNKNOWN ROUTE
+    // ======================================
 
     return cors(request, json({
       success: false,

@@ -1377,3 +1377,60 @@ footer {
   }
 }
 
+/* Travellpartner custom brand logo */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.brand-symbol {
+  width: 65px;
+  height: 58px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.brand-title {
+  color: var(--navy);
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+
+.brand-name small {
+  color: var(--teal);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .17em;
+  white-space: nowrap;
+}
+
+.footbrand .brand-title {
+  color: white;
+}
+
+@media (max-width: 680px) {
+  .brand-symbol {
+    width: 48px;
+    height: 44px;
+  }
+
+  .brand-title {
+    font-size: 18px;
+  }
+
+  .brand-name small {
+    font-size: 6px;
+    letter-spacing: .12em;
+  }
+}
+

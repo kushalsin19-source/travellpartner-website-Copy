@@ -1,0 +1,291 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travellpartner | Customer Enquiries</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3ed;color:#10283b;font-family:Arial,sans-serif}
+header{background:#10283b;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h2{font-family:Georgia,serif;margin:0}
+button{padding:10px 15px;border:0;background:#10283b;color:white;cursor:pointer;border-radius:4px}
+header button{background:#c9a66b;color:#10283b}
+main{max-width:1200px;margin:30px auto;padding:0 20px}
+h1{font:36px Georgia,serif}
+.panel{background:white;padding:22px;margin-bottom:20px}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+input,select{padding:11px;border:1px solid #d8d8d8;border-radius:4px;font:14px Arial;max-width:100%}
+.toolbar input{flex:1;min-width:200px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #e8e8e8;vertical-align:top;font-size:14px}
+th{background:#f6f3ed}
+td select{min-width:125px}
+.customer{font-weight:bold}
+.muted{color:#65727a;font-size:12px;margin-top:5px}
+.message{max-width:230px;white-space:normal;overflow-wrap:anywhere}
+.whatsapp{color:#167b48;font-weight:bold;text-decoration:none}
+#notice{color:#65727a;margin:12px 0}
+.empty{text-align:center;padding:35px;color:#65727a}
+@media(max-width:600px){
+  main{margin:20px auto}
+  h1{font-size:30px}
+  .panel{padding:14px}
+  header h2{font-size:18px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>Travellpartner Admin</h2>
+  <button id="logout">Logout</button>
+</header>
+
+<main>
+  <h1>Customer Enquiries</h1>
+  <p>View customer enquiries and manage their follow-up status.</p>
+
+  <section class="panel">
+    <div class="toolbar">
+      <input id="search" type="search"
+        placeholder="Search name, phone or destination...">
+
+      <select id="statusFilter">
+        <option value="all">All statuses</option>
+        <option value="new">New</option>
+        <option value="contacted">Contacted</option>
+        <option value="converted">Converted</option>
+        <option value="closed">Closed</option>
+      </select>
+
+      <button id="refresh">Refresh</button>
+    </div>
+
+    <p id="notice">Loading enquiries...</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Destination</th>
+            <th>Travel Details</th>
+            <th>Message</th>
+            <th>Enquiry Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="enquiryRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <button onclick="location.href='dashboard.html'">
+    Back to Dashboard
+  </button>
+</main>
+
+<script>
+const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
+const token=sessionStorage.getItem("travellpartner_admin_token");
+
+let enquiries=[];
+
+if(!token){
+  window.location.replace("index.html");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function formatDate(value){
+  if(!value)return "—";
+
+  const date=new Date(value.replace(" ","T")+"Z");
+
+  return Number.isNaN(date.getTime())
+    ? escapeHTML(value)
+    : date.toLocaleString("en-IN");
+}
+
+async function loadEnquiries(){
+  document.getElementById("notice").textContent="Loading enquiries...";
+
+  try{
+    const response=await fetch(`${API}/api/admin/enquiries`,{
+      headers:{Authorization:`Bearer ${token}`}
+    });
+
+    const result=await response.json();
+
+    if(response.status===401){
+      sessionStorage.removeItem("travellpartner_admin_token");
+      window.location.replace("index.html");
+      return;
+    }
+
+    if(!response.ok||!result.success){
+      throw new Error(result.message||"Unable to load enquiries.");
+    }
+
+    enquiries=result.enquiries||[];
+    renderEnquiries();
+
+  }catch(error){
+    document.getElementById("notice").textContent=
+      "Error: "+error.message;
+  }
+}
+
+function renderEnquiries(){
+  const search=document.getElementById("search").value.toLowerCase();
+  const filter=document.getElementById("statusFilter").value;
+
+  const filtered=enquiries.filter(item=>{
+    const searchable=[
+      item.customer_name,
+      item.phone,
+      item.destination,
+      item.email
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(search)&&
+      (filter==="all"||item.status===filter);
+  });
+
+  const rows=document.getElementById("enquiryRows");
+
+  if(!filtered.length){
+    rows.innerHTML=
+      '<tr><td colspan="6" class="empty">No enquiries found.</td></tr>';
+
+    document.getElementById("notice").textContent=
+      `Showing 0 of ${enquiries.length} enquiries.`;
+    return;
+  }
+
+  rows.innerHTML=filtered.map(item=>{
+    const phone=String(item.phone||"").replace(/\D/g,"");
+    const whatsappLink=phone
+      ? `<a class="whatsapp" href="https://wa.me/${phone}" target="_blank" rel="noopener">WhatsApp</a>`
+      : "";
+
+    const status=["new","contacted","converted","closed"].includes(item.status)
+      ? item.status
+      : "new";
+
+    return `
+      <tr>
+        <td>
+          <div class="customer">${escapeHTML(item.customer_name)}</div>
+          <div class="muted">${escapeHTML(item.phone||"")}</div>
+          <div class="muted">${escapeHTML(item.email||"")}</div>
+          ${whatsappLink}
+        </td>
+
+        <td>${escapeHTML(item.destination||"Not specified")}</td>
+
+        <td>
+          ${escapeHTML(item.travel_date||"Flexible")}
+          <div class="muted">Travellers: ${escapeHTML(item.travellers??"Not specified")}</div>
+        </td>
+
+        <td class="message">${escapeHTML(item.message||"—")}</td>
+
+        <td>${formatDate(item.created_at)}</td>
+
+        <td>
+          <select data-id="${Number(item.id)}" class="status-select">
+            <option value="new" ${status==="new"?"selected":""}>New</option>
+            <option value="contacted" ${status==="contacted"?"selected":""}>Contacted</option>
+            <option value="converted" ${status==="converted"?"selected":""}>Converted</option>
+            <option value="closed" ${status==="closed"?"selected":""}>Closed</option>
+          </select>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("notice").textContent=
+    `Showing ${filtered.length} of ${enquiries.length} enquiries.`;
+
+  rows.querySelectorAll(".status-select").forEach(select=>{
+    select.addEventListener("change",updateStatus);
+  });
+}
+
+async function updateStatus(event){
+  const select=event.target;
+  const id=select.dataset.id;
+  const newStatus=select.value;
+
+  select.disabled=true;
+
+  try{
+    const response=await fetch(
+      `${API}/api/admin/enquiries/${id}/status`,
+      {
+        method:"PUT",
+        headers:{
+          "Content-Type":"application/json",
+          Authorization:`Bearer ${token}`
+        },
+        body:JSON.stringify({status:newStatus})
+      }
+    );
+
+    const result=await response.json();
+
+    if(response.status===401){
+      sessionStorage.removeItem("travellpartner_admin_token");
+      window.location.replace("index.html");
+      return;
+    }
+
+    if(!response.ok||!result.success){
+      throw new Error(result.message||"Status update failed.");
+    }
+
+    const item=enquiries.find(entry=>String(entry.id)===id);
+
+    if(item)item.status=newStatus;
+
+    document.getElementById("notice").textContent=
+      "Enquiry status updated successfully.";
+
+    renderEnquiries();
+
+  }catch(error){
+    alert(error.message);
+    await loadEnquiries();
+  }finally{
+    select.disabled=false;
+  }
+}
+
+document.getElementById("search").addEventListener("input",renderEnquiries);
+document.getElementById("statusFilter").addEventListener("change",renderEnquiries);
+document.getElementById("refresh").addEventListener("click",loadEnquiries);
+
+document.getElementById("logout").addEventListener("click",()=>{
+  sessionStorage.removeItem("travellpartner_admin_token");
+  window.location.replace("index.html");
+});
+
+if(token)loadEnquiries();
+</script>
+
+</body>
+</html>

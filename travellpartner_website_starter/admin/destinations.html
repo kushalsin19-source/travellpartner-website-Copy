@@ -166,33 +166,6 @@ const API_BASE = "https://travellpartner-admin-api.kushalsin19.workers.dev";
 */
 function getAdminToken() {
   return sessionStorage.getItem("travellpartner_admin_token");
-}
-  const possibleKeys = [
-    "adminToken",
-    "token",
-    "travellpartner_token",
-    "authToken",
-    "admin_token",
-    "sessionToken"
-  ];
-
-  for (const key of possibleKeys) {
-    const value = localStorage.getItem(key) || sessionStorage.getItem(key);
-    if (value && value.split(".").length === 3) return value;
-  }
-
-  for (let i = 0; i < localStorage.length; i++) {
-    const value = localStorage.getItem(localStorage.key(i));
-    if (value && value.split(".").length === 3) return value;
-  }
-
-  for (let i = 0; i < sessionStorage.length; i++) {
-    const value = sessionStorage.getItem(sessionStorage.key(i));
-    if (value && value.split(".").length === 3) return value;
-  }
-
-  return null;
-}
 
 const token = getAdminToken();
 

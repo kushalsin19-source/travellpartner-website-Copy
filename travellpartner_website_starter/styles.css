@@ -1211,3 +1211,12 @@ footer {
     transition-duration: .01ms !important;
   }
 }
+
+.brand-logo {
+  display: block;
+  width: 340px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+

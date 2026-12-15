@@ -75,6 +75,7 @@ const destinationCatalog = {
     "image": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=85"
   }
 };
+const attractionDescriptions = {"Srinagar":"Glide across Dal Lake and explore gardens and traditional houseboats.","Gulmarg":"Mountain meadows, gondola rides and seasonal snow.","Pahalgam":"Riverside walks and scenic Himalayan valleys.","Lucerne":"Lakeside promenades and historic bridges.","Interlaken":"A gateway to Alpine lakes and mountain excursions.","Zermatt":"Mountain village scenery beneath the Matterhorn.","Ubud":"Rice terraces, local arts and cultural experiences.","Uluwatu":"Clifftop temples and ocean sunsets.","Tanah Lot":"A striking coastal temple and sunset views.","Munnar":"Rolling tea gardens and misty hill landscapes.","Alappuzha":"Houseboat journeys through palm-lined backwaters.","Kovalam":"Relaxed beach days and coastal scenery.","Downtown Dubai":"Landmark architecture and city attractions.","Dubai Marina":"Waterfront promenades and skyline views.","Desert safari":"Dune landscapes and desert experiences."};
 const destinationKey = (new URLSearchParams(location.search).get("name") || "").trim().toLowerCase();
 const selectedDestination = Object.hasOwn(destinationCatalog, destinationKey) ? destinationCatalog[destinationKey] : null;
 window.travellpartnerDestination = selectedDestination ? selectedDestination.name : "";
@@ -85,7 +86,7 @@ if (selectedDestination) {
   document.querySelector('meta[name="description"]').content = d.description;
   for (const [id,value] of Object.entries({destinationRegion:d.region.toUpperCase(),destinationTitle:"Explore "+d.name,destinationSubtitle:d.subtitle,breadcrumbDestination:d.name,overviewDestination:d.name,destinationDescription:d.description,destinationSeason:d.season,destinationDuration:d.duration,destinationTravelStyle:d.style,packageDestination:d.name})) setDestinationText(id,value);
   if (d.image) document.getElementById("destinationHero").style.backgroundImage = 'linear-gradient(90deg,rgba(8,30,48,.86),rgba(8,30,48,.25)),url("' + d.image + '")';
-  d.highlights.forEach(name => { const card=document.createElement("article"); const title=document.createElement("h3"); title.textContent=name; card.append(title); document.getElementById("attractionGrid").append(card); });
+  d.highlights.forEach(name => { const card=document.createElement("article"); const title=document.createElement("h3"); title.textContent=name; const description=document.createElement("p"); description.textContent=attractionDescriptions[name] || ""; const number=document.createElement("span"); number.className="dp-attraction-number"; number.textContent=String(d.highlights.indexOf(name)+1).padStart(2,"0"); card.append(number,title,description); document.getElementById("attractionGrid").append(card); });
   document.querySelector('[name="destination"]').value=d.name;
 } else {
   setDestinationText("destinationTitle","Choose your next destination");

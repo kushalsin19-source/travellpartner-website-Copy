@@ -7,6 +7,19 @@ const escape=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 async function json(url){const r=await fetch(url,{signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error("API unavailable");return r.json()}
 export async function onRequest(context){
  const u=new URL(context.request.url),path=u.pathname.replace(/\.html$/,"").replace(/\/$/,"");
+ if(["/sitemap.xml","/robots.txt"].includes(path)&&["GET","HEAD"].includes(context.request.method)){
+ const production=u.hostname==="travellpartner.in";
+ const headers={"Content-Type":path==="/sitemap.xml"?"application/xml; charset=utf-8":"text/plain; charset=utf-8","Cache-Control":"no-store"};
+ if(!production)headers["X-Robots-Tag"]="noindex";
+ const reply=(body,status=200)=>new Response(context.request.method==="HEAD"?null:body,{status,headers});
+ if(path==="/robots.txt")return reply(production?"User-agent: *\nDisallow: /admin/\nDisallow: /admin\nSitemap: "+origin+"/sitemap.xml\n":"User-agent: *\nDisallow: /\n");
+ try{
+ const data=await json(api);
+ if(!data.success||!Array.isArray(data.packages))throw Error("Invalid package response");
+ const urls=[origin+"/",origin+"/destinations",origin+"/holidays",...Object.keys(catalog).map(k=>origin+"/destination?name="+encodeURIComponent(k)),...data.packages.filter(p=>/^[1-9]\\d*$/.test(String(p.id))).map(p=>origin+"/package?id="+encodeURIComponent(p.id))];
+ return reply('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[...new Set(urls)].map(v=>"  <url><loc>"+escape(v)+"</loc></url>").join("\n")+"\n</urlset>\n");
+ }catch{headers["Retry-After"]="60";return reply('<?xml version="1.0" encoding="UTF-8"?><error>Sitemap temporarily unavailable</error>',503)}
+ }
  if(!["/destination","/package"].includes(path)||!["GET","HEAD"].includes(context.request.method))return context.next();
  const response=await context.next();if(!response.ok||!(response.headers.get("content-type")||"").includes("text/html"))return response;
  let title,description,url,image,missing=false;

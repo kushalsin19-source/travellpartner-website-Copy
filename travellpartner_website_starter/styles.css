@@ -1224,174 +1224,444 @@ footer {
    TRAVELLPARTNER PREMIUM FOOTER
 ================================== */
 
+
+/* ==========================================
+   TRAVELLPARTNER - REFERENCE FOOTER DESIGN
+========================================== */
+
 .tp-footer {
-  background: #0B2D5B;
+  position: relative;
+  overflow: hidden;
+  background: #06264b;
   color: #fff;
-  border-top: 4px solid #D4AF37;
   font-family: 'DM Sans', sans-serif;
+  border-top: 0;
 }
+
+/* MAIN FOUR-COLUMN LAYOUT */
 
 .tp-footer-main {
+  position: relative;
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1.3fr;
-  gap: 40px;
-  padding: 60px 6%;
+  grid-template-columns: 1.65fr 1fr .9fr 1.4fr;
+  gap: 32px;
+  padding: 55px 3.5% 72px;
+  min-height: 355px;
   background:
-    radial-gradient(circle at 90% 90%, rgba(15,157,142,.18), transparent 35%),
-    #0B2D5B;
+    radial-gradient(ellipse at 90% 50%, rgba(15,157,142,.12), transparent 35%),
+    linear-gradient(110deg, #06264b, #07305a);
 }
+
+/* BRAND */
 
 .tp-footer-brand {
-  border-right: 1px solid rgba(212,175,55,.4);
-  padding-right: 30px;
+  position: relative;
+  z-index: 2;
+  border-right: 1px solid rgba(212,175,55,.65);
+  padding-right: 25px;
 }
 
-.tp-footer-logo img {
-  width: 260px;
+.tp-logo-wrap {
+  display: inline-block;
   max-width: 100%;
+}
+
+.tp-logo {
+  display: block;
+  width: 100%;
+  max-width: 345px;
   height: auto;
   object-fit: contain;
 }
 
 .tp-tagline {
   font-family: 'Playfair Display', serif;
-  font-size: 18px;
-  margin: 20px 0 28px;
-  color: #e8edf5;
+  font-style: italic;
+  font-size: 21px;
+  white-space: nowrap;
+  color: #fff;
+  margin: 18px 0 12px;
+}
+
+.tp-gold-curve {
+  width: 190px;
+  height: 14px;
+  border-top: 3px solid #D4AF37;
+  border-radius: 50%;
+  transform: rotate(-5deg);
+  margin-left: 55%;
+  margin-bottom: 18px;
 }
 
 .tp-chat-btn {
-  display: inline-block;
-  padding: 13px 23px;
-  border: 1px solid #D4AF37;
-  border-radius: 30px;
-  color: white;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid #D4AF37;
+  padding: 12px 24px;
+  border-radius: 35px;
+  color: #fff;
   text-decoration: none;
-  transition: .3s;
+  font-size: 15px;
   font-weight: 600;
+  transition: .3s;
+}
+
+.tp-chat-btn span {
+  color: #D4AF37;
+}
+
+.tp-chat-btn b {
+  color: #D4AF37;
+  font-size: 22px;
 }
 
 .tp-chat-btn:hover {
   background: #D4AF37;
-  color: #0B2D5B;
+  color: #06264b;
+}
+
+/* COLUMNS */
+
+.tp-footer-column {
+  position: relative;
+  z-index: 2;
+  border-right: 1px solid rgba(212,175,55,.65);
+  padding-right: 22px;
+}
+
+.tp-footer-column:nth-child(4) {
+  border: none;
 }
 
 .tp-footer-column h3 {
-  color: #fff;
-  font-family: 'Playfair Display', serif;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-size: 21px;
-  margin: 0 0 25px;
+  font-weight: 700;
+  margin: 5px 0 26px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(212,175,55,.6);
+  position: relative;
+  white-space: nowrap;
+}
+
+.tp-footer-column h3 span {
+  color: #D4AF37;
+  font-size: 27px;
+}
+
+.tp-footer-column h3::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 43px;
+  width: 105px;
+  height: 2px;
+  background: linear-gradient(90deg, #D4AF37, transparent);
 }
 
 .tp-footer-column ul {
-  padding: 0;
-  margin: 0;
   list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .tp-footer-column li {
+  display: flex;
+  align-items: center;
+  gap: 13px;
   margin-bottom: 17px;
 }
 
-.tp-footer-column li a,
-.tp-contact p a {
-  color: #e1eaf5;
-  font-size: 14px;
-  text-decoration: none;
-  transition: .3s;
+.tp-footer-column li span {
+  color: #D4AF37;
+  font-size: 22px;
+  min-width: 24px;
+  text-align: center;
 }
 
-.tp-footer-column li a:hover,
-.tp-contact p a:hover {
-  color: #D4AF37;
-  padding-left: 5px;
+.tp-footer-column li a {
+  color: #f1f4fa;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: .25s;
 }
+
+.tp-footer-column li a:hover {
+  color: #D4AF37;
+  padding-left: 4px;
+}
+
+/* CONTACT */
 
 .tp-contact p {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  line-height: 1.7;
-  margin-bottom: 20px;
+  align-items: center;
+  gap: 13px;
+  margin: 0 0 20px;
+  position: relative;
+}
+
+.tp-contact-icon {
   color: #D4AF37;
+  font-size: 24px;
+  min-width: 28px;
+}
+
+.tp-contact p a {
+  color: #fff;
+  font-size: 14px;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
 
-.tp-social-link {
-  display: inline-block;
-  margin-top: 10px;
-  padding: 11px 20px;
-  border-radius: 25px;
-  background: #0F9D8E;
-  color: white;
-  text-decoration: none;
-  font-weight: 600;
+.tp-contact p a:hover {
+  color: #D4AF37;
 }
 
-.tp-social-link:hover {
-  background: #D4AF37;
-  color: #0B2D5B;
+/* SOCIAL ICONS */
+
+.tp-social {
+  display: flex;
+  gap: 14px;
+  margin-top: 30px;
 }
+
+.tp-social a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 43px;
+  height: 43px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 18px;
+  transition: .3s;
+}
+
+.tp-social a:hover {
+  background: #D4AF37;
+  border-color: #D4AF37;
+  color: #06264b;
+}
+
+/* TRAVEL ILLUSTRATION */
+
+.tp-travel-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 35%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .9;
+}
+
+.tp-travel-art svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  right: 0;
+  bottom: 0;
+}
+
+.tp-art-plane {
+  position: absolute;
+  right: 7%;
+  top: 12%;
+  font-size: 42px;
+  color: white;
+  transform: rotate(-12deg);
+}
+
+/* WAVES */
+
+.tp-wave {
+  position: absolute;
+  z-index: 1;
+  bottom: 62px;
+  left: 0;
+  width: 100%;
+  height: 42px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tp-wave-teal {
+  position: absolute;
+  left: -5%;
+  bottom: -36px;
+  width: 110%;
+  height: 65px;
+  background: #0F9D8E;
+  border-radius: 50% 50% 0 0;
+  transform: rotate(-1deg);
+}
+
+.tp-wave-gold {
+  position: absolute;
+  left: -5%;
+  bottom: -42px;
+  width: 110%;
+  height: 65px;
+  background: #D4AF37;
+  border-radius: 50% 50% 0 0;
+  transform: rotate(-1deg);
+}
+
+/* BOTTOM BAR */
 
 .tp-footer-bottom {
+  position: relative;
+  z-index: 3;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 15px;
-  padding: 22px 6%;
-  background: #071F40;
-  border-top: 1px solid rgba(212,175,55,.5);
-  font-size: 13px;
+  padding: 18px 3.5%;
+  min-height: 62px;
+  background: #041e3c;
+  border-top: 3px solid #D4AF37;
+  font-size: 14px;
 }
 
-.tp-footer-bottom a {
+.tp-copyright {
+  white-space: nowrap;
+}
+
+.tp-copyright:first-letter {
   color: #D4AF37;
-  text-decoration: none;
 }
 
-.tp-footer-bottom a:hover {
-  color: white;
+.tp-policies {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 13px;
+}
+
+.tp-policies a {
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tp-policies a:hover {
+  color: #D4AF37;
+}
+
+.tp-policies i {
+  color: #D4AF37;
+  font-style: normal;
+}
+
+.tp-categories {
+  white-space: nowrap;
+  color: #fff;
+}
+
+.tp-admin {
+  display: none;
 }
 
 /* TABLET */
 
-@media (max-width: 900px) {
+@media(max-width: 1050px) {
   .tp-footer-main {
     grid-template-columns: 1fr 1fr;
     gap: 35px;
+    padding-bottom: 75px;
   }
 
-  .tp-footer-brand {
+  .tp-footer-brand,
+  .tp-footer-column {
     border-right: none;
+  }
+
+  .tp-footer-brand,
+  .tp-footer-column:nth-child(2) {
+    border-bottom: 1px solid rgba(212,175,55,.45);
+    padding-bottom: 25px;
+  }
+
+  .tp-travel-art {
+    width: 40%;
+    opacity: .25;
+  }
+
+  .tp-footer-bottom {
+    justify-content: center;
+    text-align: center;
   }
 }
 
 /* MOBILE */
 
-@media (max-width: 600px) {
+@media(max-width: 600px) {
   .tp-footer-main {
     grid-template-columns: 1fr;
-    padding: 40px 25px;
-    gap: 30px;
+    padding: 35px 24px 75px;
+    gap: 28px;
   }
 
   .tp-footer-brand {
+    border-bottom: 1px solid rgba(212,175,55,.5);
     padding-bottom: 25px;
-    border-bottom: 1px solid rgba(212,175,55,.4);
+  }
+
+  .tp-logo {
+    max-width: 290px;
+  }
+
+  .tp-tagline {
+    font-size: 17px;
+    white-space: normal;
+  }
+
+  .tp-footer-column {
+    border-bottom: 1px solid rgba(212,175,55,.35);
+    padding-bottom: 18px;
   }
 
   .tp-footer-column h3 {
     font-size: 20px;
   }
 
+  .tp-footer-column li a {
+    white-space: normal;
+    font-size: 14px;
+  }
+
+  .tp-travel-art {
+    width: 100%;
+    height: 230px;
+    opacity: .16;
+  }
+
+  .tp-wave {
+    bottom: 62px;
+  }
+
   .tp-footer-bottom {
     flex-direction: column;
+    padding: 22px 15px;
+    gap: 15px;
+    font-size: 12px;
+  }
+
+  .tp-policies {
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .tp-categories {
+    white-space: normal;
     text-align: center;
-    padding: 25px 15px;
-    line-height: 1.8;
   }
 }
-

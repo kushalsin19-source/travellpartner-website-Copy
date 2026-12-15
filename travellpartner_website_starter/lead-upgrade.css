@@ -18,3 +18,6 @@ body{font-size:18px;line-height:1.65} .topline{background:#f7f6f2;color:#344d50;
 
 /* Restore the existing cinematic hero slideshow on desktop */
 @media(min-width:701px) and (prefers-reduced-motion:no-preference){.tp-motion-hero .tp-hero-scenes,.tp-motion-hero .tp-motion-toggle{display:block}.tp-motion-hero .tp-hero-scenes img{will-change:opacity,transform}.tp-motion-hero .tp-motion-toggle{background:#142f38b8;border-color:#ffffff80}}
+
+/* Final visual refinements */
+.header .brand{flex-basis:380px}.header .brand-logo{width:375px}.hero.tp-motion-hero .shade{background:linear-gradient(90deg,#faf9f6f5 0%,#faf9f6d9 23%,#faf9f66b 46%,transparent 72%)}.feature .goldbutton{background:#f7f6f2;color:#142f38}.quote .underlink{border-color:#55766b}.tp-reviews{background:#f7f6f2!important}.tp-review-grid{max-width:1100px;margin-inline:auto}.tp-reviews h2{font-family:var(--serif);font-size:clamp(32px,3.4vw,48px)}@media(max-width:1100px){.header .brand{flex-basis:300px}}@media(max-width:900px){.header .brand{flex-basis:320px}}@media(max-width:680px){.header .brand{flex-basis:275px;max-width:78%}.hero.tp-motion-hero .shade{background:linear-gradient(90deg,#faf9f6ed,#faf9f69e)}}

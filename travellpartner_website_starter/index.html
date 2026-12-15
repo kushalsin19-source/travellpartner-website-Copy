@@ -47,7 +47,7 @@ Thoughtfully planned holidays. Personal travel assistance.
 
 <main>
 
-<section class="hero">
+<section class="hero tp-motion-hero"><div class="tp-hero-scenes" aria-hidden="true"><img src="images/destinations/kashmir/photo-01.webp" alt="" fetchpriority="high" style="--scene-delay:0s"><img src="images/destinations/maldives/photo-01.webp" alt="" decoding="async" style="--scene-delay:5s"><img src="images/destinations/dubai/photo-01.webp" alt="" decoding="async" style="--scene-delay:10s"><img src="images/destinations/bali/photo-01.webp" alt="" decoding="async" style="--scene-delay:15s"><img src="images/destinations/kerala/photo-01.webp" alt="" decoding="async" style="--scene-delay:20s"><img src="images/destinations/thailand/photo-01.webp" alt="" decoding="async" style="--scene-delay:25s"></div><button type="button" class="tp-motion-toggle" aria-label="Pause hero animation" aria-pressed="false">Pause motion</button>
 <div class="shade"></div>
 <div class="hero-copy">
 <p class="eyebrow light">YOUR JOURNEY, BEAUTIFULLY PLANNED</p>
@@ -290,6 +290,6 @@ document.getElementById("year").textContent =
 
 <script src="app.js"></script>
 
-<a class="tp-float" href="https://wa.me/919899278644" aria-label="Chat on WhatsApp">WhatsApp ↗</a><script src="lead-upgrade.js"></script></body>
+<a class="tp-float" href="https://wa.me/919899278644" aria-label="Chat on WhatsApp">WhatsApp ↗</a><script src="lead-upgrade.js"></script><script>(()=>{const h=document.querySelector(".tp-motion-hero"),b=h.querySelector(".tp-motion-toggle");b.addEventListener("click",()=>{const paused=h.classList.toggle("tp-paused");b.setAttribute("aria-pressed",String(paused));b.setAttribute("aria-label",paused?"Resume hero animation":"Pause hero animation");b.textContent=paused?"Resume motion":"Pause motion"})})();</script></body>
 </html>
 

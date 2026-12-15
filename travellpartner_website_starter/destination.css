@@ -4,3 +4,13 @@
 .dp-breadcrumb{padding:20px clamp(24px,8vw,110px);font-size:14px;color:#526574}.dp-breadcrumb a{color:#10283b}
 .dp-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:24px}.dp-facts article{border:1px solid #e4ddd0;background:#fff;padding:26px;border-top:3px solid #c9a66b}.dp-facts h3{font-family:"Playfair Display",serif;color:#10283b;margin:0 0 8px}.dp-facts p{margin:0;color:#526574}.dp-attractions{background:#f6f3ed}.dp-overview[hidden],.dp-attractions[hidden],#packages[hidden]{display:none}
 @media(max-width:700px){.dp-hero{min-height:340px}.dp-facts{grid-template-columns:1fr}.dp-hero .actions{flex-wrap:wrap}}
+
+/* Compact destination layout and editorial attraction cards */
+.dp-overview,.dp-attractions{padding-top:clamp(36px,5vw,72px);padding-bottom:clamp(36px,5vw,72px)}
+.dp-attractions + .packages{padding-top:clamp(36px,5vw,72px);padding-bottom:clamp(36px,5vw,72px)}
+.dp-attractions .dp-facts article{border:0;border-radius:4px;min-height:150px;background:#fff;box-shadow:0 6px 22px rgba(16,40,59,.06)}
+.dp-attraction-number{display:block;color:#9b773b;font-size:13px;letter-spacing:.15em;margin-bottom:14px;font-weight:700}
+.dp-attractions .dp-facts h3{font-size:clamp(20px,2vw,28px)}
+.dp-attractions .dp-facts p{line-height:1.6;font-size:14px}
+.dp-overview #destinationDescription{max-width:760px;line-height:1.7}
+.dp-attractions + .packages .package-message{padding:24px;background:#fff;border-left:3px solid #c9a66b;grid-column:1/-1}

@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="destination-directory.css">
 </head>
 
 <body>
@@ -35,7 +36,7 @@ Thoughtfully planned holidays. Personal travel assistance.
 <button class="menu" aria-label="Toggle navigation">☰</button>
 
 <nav id="nav">
-<a href="#destinations">Destinations</a>
+<a href="destinations.html">Destinations</a>
 <a href="#packages">Holiday packages</a>
 <a href="#why">Why us</a>
 <a href="#about">About</a>
@@ -76,26 +77,11 @@ Thoughtfully planned holidays. Personal travel assistance.
 <p>From mountain mornings to island sunsets, discover destinations worth travelling for.</p>
 </div>
 
-<div class="destination-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));grid-auto-rows:220px;"><a class="destination" href="destination.html?name=kashmir"><img src="images/destinations/kashmir/photo-01.webp" alt="Kashmir travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Kashmir</b></a>
-<a class="destination" href="destination.html?name=bali"><img src="images/destinations/bali/photo-01.webp" alt="Bali travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Bali</b></a>
-<a class="destination" href="destination.html?name=kerala"><img src="images/destinations/kerala/photo-01.webp" alt="Kerala travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Kerala</b></a>
-<a class="destination" href="destination.html?name=dubai"><img src="images/destinations/dubai/photo-01.webp" alt="Dubai travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Dubai</b></a>
-<a class="destination" href="destination.html?name=himachal"><img src="images/destinations/himachal/photo-01.webp" alt="Himachal Pradesh travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Himachal Pradesh</b></a>
-<a class="destination" href="destination.html?name=goa"><img src="images/destinations/goa/photo-01.webp" alt="Goa travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Goa</b></a>
-<a class="destination" href="destination.html?name=rajasthan"><img src="images/destinations/rajasthan/photo-01.webp" alt="Rajasthan travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Rajasthan</b></a>
-<a class="destination" href="destination.html?name=uttarakhand"><img src="images/destinations/uttarakhand/photo-01.webp" alt="Uttarakhand travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Uttarakhand</b></a>
-<a class="destination" href="destination.html?name=andaman"><img src="images/destinations/andaman/photo-01.webp" alt="Andaman travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Andaman</b></a>
-<a class="destination" href="destination.html?name=northeast"><img src="images/destinations/northeast/photo-01.webp" alt="Northeast India travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Northeast India</b></a>
-<a class="destination" href="destination.html?name=ladakh"><img src="images/destinations/ladakh/photo-01.webp" alt="Ladakh travel photograph" loading="lazy"><span class="tag">DOMESTIC</span><b>Ladakh</b></a>
-<a class="destination" href="destination.html?name=thailand"><img src="images/destinations/thailand/photo-01.webp" alt="Thailand travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Thailand</b></a>
-<a class="destination" href="destination.html?name=vietnam"><img src="images/destinations/vietnam/photo-01.webp" alt="Vietnam travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Vietnam</b></a>
-<a class="destination" href="destination.html?name=singapore"><img src="images/destinations/singapore/photo-01.webp" alt="Singapore travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Singapore</b></a>
-<a class="destination" href="destination.html?name=malaysia"><img src="images/destinations/malaysia/photo-01.webp" alt="Malaysia travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Malaysia</b></a>
-<a class="destination" href="destination.html?name=maldives"><img src="images/destinations/maldives/photo-01.webp" alt="Maldives travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Maldives</b></a>
-<a class="destination" href="destination.html?name=sri-lanka"><img src="images/destinations/sri-lanka/photo-01.webp" alt="Sri Lanka travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Sri Lanka</b></a>
-<a class="destination" href="destination.html?name=nepal"><img src="images/destinations/nepal/photo-01.webp" alt="Nepal travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Nepal</b></a>
-<a class="destination" href="destination.html?name=bhutan"><img src="images/destinations/bhutan/photo-01.webp" alt="Bhutan travel photograph" loading="lazy"><span class="tag">INTERNATIONAL</span><b>Bhutan</b></a></div>
-</section>
+<section class="destination-group" id="domestic"><h3>Explore India</h3><div class="destination-grid curated-grid"><a class="destination" href="destination.html?name=kashmir"><img src="images/destinations/kashmir/photo-01.webp" alt="Kashmir travel photograph" loading="lazy"><b>Kashmir</b></a>
+<a class="destination" href="destination.html?name=kerala"><img src="images/destinations/kerala/photo-01.webp" alt="Kerala travel photograph" loading="lazy"><b>Kerala</b></a>
+<a class="destination" href="destination.html?name=himachal"><img src="images/destinations/himachal/photo-01.webp" alt="Himachal Pradesh travel photograph" loading="lazy"><b>Himachal Pradesh</b></a></div></section><section class="destination-group" id="international"><h3>Explore the world</h3><div class="destination-grid curated-grid"><a class="destination" href="destination.html?name=dubai"><img src="images/destinations/dubai/photo-01.webp" alt="Dubai travel photograph" loading="lazy"><b>Dubai</b></a>
+<a class="destination" href="destination.html?name=bali"><img src="images/destinations/bali/photo-01.webp" alt="Bali travel photograph" loading="lazy"><b>Bali</b></a>
+<a class="destination" href="destination.html?name=thailand"><img src="images/destinations/thailand/photo-01.webp" alt="Thailand travel photograph" loading="lazy"><b>Thailand</b></a></div></section><div class="destination-more"><a class="button darkbutton" href="destinations.html">View all 19 destinations →</a></div></section>
 
 <section class="section packages" id="packages">
 <div class="heading">
@@ -295,7 +281,7 @@ Thoughtfully planned holidays. Personal travel assistance.
 
       <div class="pf-heading-line"></div>
 
-      <a href="#destinations">
+      <a href="destinations.html">
         <span class="pf-icon">◎</span>
         Destinations
       </a>

@@ -15,6 +15,7 @@ function esc(value) {
 }
 
 function formatPrice(value) {
+  if (value === null || value === undefined || value === "") return "Price on request";
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "Price on request";
 
@@ -29,13 +30,13 @@ function render(packages) {
     grid.innerHTML = `
       <p class="package-message">
         No packages are currently available for this destination.
-        Contact us to plan a customised holiday.
+        <a href="#contact" data-plan>Request a customised holiday →</a>
       </p>`;
     return;
   }
 
   grid.innerHTML = packages.map(p => {
-    const price = Number(p.price);
+    const price = p.price == null || p.price === "" ? NaN : Number(p.price);
 
     const offerPrice =
       p.offer_price === null || p.offer_price === ""
@@ -82,7 +83,7 @@ function render(packages) {
             ${esc(p.duration || "Custom duration")}
           </div>
 
-          <h3>${esc(p.title)}</h3>
+          <h3><a href="package.html?id=${encodeURIComponent(p.id)}">${esc(p.title)}</a></h3>
 
           <p class="card-desc">
             ${esc(p.description || "Contact us for complete package details.")}
@@ -90,15 +91,13 @@ function render(packages) {
 
           <div class="card-bottom">
             <div>
-              <div class="price-label">STARTING FROM / PERSON</div>
+              <div class="price-label">STARTING FROM</div>
               ${priceHTML}
             </div>
 
             <a class="enquire"
-              target="_blank"
-              rel="noopener"
-              href="https://wa.me/${PHONE}?text=${encodeURIComponent(message)}">
-              ENQUIRE ↗
+              href="package.html?id=${encodeURIComponent(p.id)}">
+              VIEW PACKAGE ↗
             </a>
           </div>
         </div>
@@ -203,13 +202,19 @@ async function loadPackages() {
     }
 
     
-window.travellpartnerPackages = data.packages;
+const homepage = !!document.getElementById('destinationFilters') && !window.travellpartnerDestination && !window.tpApplyFilters;
+const featured = data.packages.filter(p => Number(p.featured) === 1);
+const visible = homepage ? (featured.length ? featured : data.packages).slice(0,6) : data.packages;
+window.travellpartnerPackages = visible;
 
 // Generate destination filters from live packages
 setupFilters();
+if (window.tpApplyFilters) { window.tpApplyFilters(); return; }
 
 // Display all packages initially
-render(data.packages);
+render(window.travellpartnerDestination
+  ? data.packages.filter(p => String(p.destination || "").trim().toLowerCase() === window.travellpartnerDestination.toLowerCase())
+  : visible);
 
   } catch (error) {
     console.error("Package loading error:", error);
@@ -239,89 +244,55 @@ document.getElementById("year").textContent =
 
 
 
-// WhatsApp enquiry form - Save to database and open WhatsApp
-document.getElementById("enquiryForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const form = new FormData(event.currentTarget);
-
-  const enquiry = {
-    name: form.get("name"),
-    phone: form.get("phone"),
-    destination: form.get("destination") || "",
-    month: form.get("month") || "",
-    travellers: form.get("travellers") || "",
-    message: form.get("message") || ""
-  };
-
-  const whatsappMessage = `Hello Travellpartner! I'd like to enquire about a holiday.
-Name: ${enquiry.name}
-Phone: ${enquiry.phone}
-Destination: ${enquiry.destination || "Not decided"}
-Travel month: ${enquiry.month || "Flexible"}
-Travellers: ${enquiry.travellers}
-Details: ${enquiry.message || "None"}`;
-
-  // Open a blank tab immediately to avoid popup blocking
-  const whatsappWindow = window.open("about:blank", "_blank");
-
-  const submitButton = event.currentTarget.querySelector(
-    'button[type="submit"]'
-  );
-
-  if (submitButton) {
-    submitButton.disabled = true;
-    submitButton.textContent = "Submitting enquiry...";
-  }
-
-  try {
-    const response = await fetch(
-      "https://travellpartner-admin-api.kushalsin19.workers.dev/api/public/enquiries",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(enquiry)
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Unable to save enquiry.");
+// Save the enquiry first; WhatsApp is an optional follow-up.
+const enquiryForm = document.getElementById("enquiryForm");
+if (enquiryForm) {
+  const submit = enquiryForm.querySelector('button[type="submit"]');
+  const note = enquiryForm.querySelector(".formnote");
+  if (submit) submit.textContent = "Submit my enquiry";
+  if (note) note.textContent = "By submitting, you agree that Travellpartner may contact you about this trip by phone or WhatsApp. Continuing to WhatsApp is optional.";
+  const confirmation = document.createElement("div");
+  confirmation.setAttribute("role","status");
+  confirmation.style.cssText = "margin-top:16px;line-height:1.6";
+  enquiryForm.append(confirmation);
+  let saved = false;
+  enquiryForm.addEventListener("input", () => {
+    if (saved) { saved = false; confirmation.replaceChildren(); if(submit) submit.disabled = false; }
+  });
+  enquiryForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (saved || (submit && submit.disabled)) return;
+    const form = new FormData(enquiryForm);
+    const enquiry = Object.fromEntries(["name","phone","destination","month","travellers","message"].map(k=>[k,String(form.get(k)||"").trim()]));
+    if (submit) { submit.disabled = true; submit.textContent = "Saving enquiry…"; }
+    confirmation.textContent = "";
+    try {
+      const response = await fetch("https://travellpartner-admin-api.kushalsin19.workers.dev/api/public/enquiries", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(enquiry)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || "Unable to save enquiry.");
+      saved = true;
+      window.tpTrack?.("generate_lead");
+      const msg = document.createElement("p");
+      msg.textContent = "Thank you! Your enquiry has been received" + (result.enquiryId ? " (reference #" + result.enquiryId + ")" : "") + ". Our team can contact you about your holiday. You may also continue on WhatsApp.";
+      const link = document.createElement("a");
+      link.className = "button darkbutton";
+      link.style.width = "100%";
+      link.textContent = "Continue on WhatsApp (optional) ↗";
+      const message = ["Hello Travellpartner! I'd like to enquire about a holiday.", "Enquiry reference: " + (result.enquiryId || ""), "Name: " + enquiry.name, "Phone: " + enquiry.phone, "Destination: " + (enquiry.destination || "Not decided"), "Travel month: " + (enquiry.month || "Flexible"), "Travellers: " + enquiry.travellers, "Details: " + enquiry.message].join("\n");
+      link.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(message);
+      link.target = "_blank"; link.rel = "noopener noreferrer";
+      confirmation.replaceChildren(msg,link);
+    } catch(error) {
+      confirmation.textContent = "Your enquiry could not be confirmed. Please try again. " + (error.message || "");
+    } finally {
+      if (submit) { submit.disabled = saved; submit.textContent = saved ? "Enquiry received" : "Submit my enquiry"; }
     }
-
-    const whatsappURL =
-      `https://wa.me/${PHONE}?text=${encodeURIComponent(whatsappMessage)}`;
-
-    if (whatsappWindow && !whatsappWindow.closed) {
-      whatsappWindow.location.href = whatsappURL;
-    } else {
-      window.location.href = whatsappURL;
-    }
-
-  } catch (error) {
-    if (whatsappWindow && !whatsappWindow.closed) {
-      whatsappWindow.close();
-    }
-
-    console.error("Enquiry submission error:", error);
-
-    alert(
-      "Sorry, your enquiry could not be saved. Please try again. " +
-      (error.message || "")
-    );
-
-  } finally {
-    if (submitButton) {
-      submitButton.disabled = false;
-      submitButton.textContent = "Send enquiry on WhatsApp ↗";
-    }
-  }
-});
+  });
+}
 
 // Initialise and load live packages
 window.travellpartnerPackages = [];
-loadPackages();
+if (!grid.hidden && !grid.closest('[hidden]')) loadPackages();
 

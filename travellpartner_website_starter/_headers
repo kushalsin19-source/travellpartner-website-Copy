@@ -1,0 +1,6 @@
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:preview.:project.pages.dev/*
+  X-Robots-Tag: noindex
+/admin/*
+  X-Robots-Tag: noindex, nofollow

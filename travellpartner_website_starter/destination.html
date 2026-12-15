@@ -1,0 +1,285 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<script src="/analytics.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Thoughtfully planned domestic and international holidays with Travellpartner.">
+<meta name="theme-color" content="#10283b">
+<title>Explore destinations | Travellpartner</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="destination.css">
+<link rel="stylesheet" href="lead-upgrade.css?v=quiet3">
+<style>
+.dp-hero .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dp-hero .dp-custom-button{background:#164d55;color:#fff;border:1px solid #d9e6df}.dp-hero .dp-custom-button:hover{background:#10343c}.contact{align-items:start;min-width:0}.contact form{min-width:0;height:auto;overflow:visible}.contact .formnote{display:block;line-height:1.6;margin-top:12px}.premium-footer{clear:both;position:relative}.header{position:relative} @media(max-width:700px){.dp-hero .actions .button{font-size:16px}}
+</style>
+<style>.dp-editorial{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center;margin:24px 0 32px}.dp-editorial p{font-size:18px;line-height:1.8;margin:0 0 16px}.dp-editorial img{width:100%;height:300px;object-fit:cover;border-radius:14px}.dp-attractions .dp-facts article{padding:28px;min-height:210px;border:1px solid var(--line)}.dp-attractions .dp-facts h3{font-size:25px}.dp-attractions .dp-facts p{font-size:17px;line-height:1.75}.dp-breadcrumb + .packages{padding-top:40px;padding-bottom:48px}@media(max-width:700px){.dp-editorial{grid-template-columns:1fr;gap:16px}.dp-editorial img{height:220px}}</style></head>
+
+<body>
+
+<div class="topline">
+Thoughtfully planned holidays. Personal travel assistance.
+<a href="#contact">Plan your next escape →</a>
+</div>
+
+<header class="header">
+
+
+<a class="brand" href="index.html">
+  <img
+    src="images/brand-minimal.svg"
+    alt="Travellpartner - Explore Experience Enjoy"
+    class="brand-logo"
+  >
+</a>
+
+<button class="menu" aria-label="Toggle navigation">☰</button>
+
+<nav id="nav">
+<a href="destinations.html">Destinations</a>
+<a href="holidays.html">Holiday packages</a>
+<a href="index.html#why">Why us</a>
+<a href="index.html#about">About</a>
+<a class="tp-quote" href="https://wa.me/919899278644">Free quote</a><a class="navbutton" href="index.html#contact" data-plan>Plan my trip</a>
+</nav>
+</header>
+
+<main>
+<section class="dp-hero" id="destinationHero">
+<div class="dp-hero-content"><p class="eyebrow light" id="destinationRegion">EXPLORE WITH TRAVELLPARTNER</p>
+<h1 id="destinationTitle">Explore destinations</h1><p id="destinationSubtitle"></p>
+<div class="actions"><a class="button goldbutton" href="#packages">Explore packages ↗</a><a class="button dp-custom-button" href="#contact" data-plan>Plan a custom trip</a></div></div>
+</section>
+<div class="dp-breadcrumb"><a href="index.html">Home</a> › <a href="destinations.html">Destinations</a> › <span id="breadcrumbDestination"></span></div>
+<section class="section packages" id="packages"><div class="heading"><div><p class="eyebrow">THOUGHTFULLY CURATED HOLIDAYS</p><h2><span id="packageDestination"></span> <em>holiday packages.</em></h2></div></div><div class="package-grid" id="packageGrid" aria-live="polite"></div><p class="disclaimer">Prices are subject to availability, travel dates and final itinerary confirmation.</p></section>
+<section class="section dp-overview" id="destinationOverview">
+<div class="heading"><div><p class="eyebrow">DISCOVER SOMETHING EXTRAORDINARY</p><h2>Welcome to <em id="overviewDestination"></em></h2></div></div>
+<div class="dp-editorial"><div><p id="destinationDescription"></p><p id="destinationStory"></p></div><img id="destinationEditorialPhoto" alt="" loading="lazy"></div>
+<div class="dp-facts"><article><h3>Best time to visit</h3><p id="destinationSeason"></p></article><article><h3>Suggested duration</h3><p id="destinationDuration"></p></article><article><h3>Perfect for</h3><p id="destinationTravelStyle"></p></article></div>
+</section>
+<section class="section dp-attractions" id="destinationAttractions"><div class="heading"><div><p class="eyebrow">PLACES WORTH EXPLORING</p><h2>Discover the <em>highlights.</em></h2></div></div><div class="dp-facts" id="attractionGrid"></div></section>
+
+<section class="section contact" id="contact">
+<div>
+<p class="eyebrow">LET'S PLAN SOMETHING SPECIAL</p>
+<h2>Your next story<br>starts <em>here.</em></h2>
+<p>Share a few details and our travel team will connect with you to discuss your holiday.</p>
+
+<div class="contact-details">
+<small>EMAIL</small>
+<a href="mailto:sales.travellpartner.com@gmail.com">sales.travellpartner.com@gmail.com</a>
+<small>WHATSAPP</small>
+<a href="https://wa.me/919899278644" target="_blank" rel="noopener">+91 98992 78644</a>
+</div>
+</div>
+
+<form id="enquiryForm">
+<h3>Tell us about your trip</h3>
+
+<label>Your name
+<input name="name" required placeholder="Full name">
+</label>
+
+<div class="two">
+<label>Phone number
+<input name="phone" required placeholder="+91" inputmode="tel">
+</label>
+
+<label>Destination
+<input name="destination" placeholder="Where would you like to go?">
+</label>
+</div>
+
+<div class="two">
+<label>Travel month
+<input name="month" placeholder="e.g. May 2027">
+</label>
+
+<label>Travellers
+<select name="travellers">
+<option>2 adults</option>
+<option>1 adult</option>
+<option>3–4 travellers</option>
+<option>5–8 travellers</option>
+<option>9+ travellers</option>
+<option>Family with children</option>
+</select>
+</label>
+</div>
+
+<label>Tell us more about your trip (optional)
+<textarea name="message" rows="3" maxlength="3000" placeholder="Tell us about your trip, budget or special requirements..."></textarea>
+</label>
+
+<button class="button darkbutton" type="submit">Submit my enquiry</button>
+<small class="formnote">By submitting, you agree that Travellpartner may contact you about this trip by phone or WhatsApp. Continuing to WhatsApp is optional.</small>
+</form>
+</section>
+
+</main>
+  
+<footer class="premium-footer">
+
+  <div class="pf-main">
+
+    <!-- Brand Section -->
+    <div class="pf-brand">
+      <a href="/">
+        <img
+          src="images/brand-minimal-light.svg"
+          alt="Travellpartner - Explore Experience Enjoy"
+          class="pf-logo"
+        >
+      </a>
+
+      <p class="pf-tagline">
+        Thoughtful journeys. Lasting memories.
+      </p>
+
+      <div class="pf-gold-swoosh"></div>
+
+      <a class="pf-whatsapp"
+         href="https://wa.me/919899278644"
+         target="_blank"
+         rel="noopener">
+        <span>☏</span>
+        Chat with us
+        <span>›</span>
+      </a>
+    </div>
+
+    <!-- Our Services -->
+    <div class="pf-column">
+
+      <h3>
+        <span class="pf-icon">✧</span>
+        Our Services
+      </h3>
+
+      <div class="pf-heading-line"></div>
+
+      <a href="#packages">
+        <span class="pf-icon">✈</span>
+        Domestic Holidays
+      </a>
+
+      <a href="#packages">
+        <span class="pf-icon">◎</span>
+        International Holidays
+      </a>
+
+      <a href="#contact">
+        <span class="pf-icon">▣</span>
+        Customized Holiday Packages
+      </a>
+
+      <a href="#contact">
+        <span class="pf-icon">▥</span>
+        Hotel &amp; Resort Bookings
+      </a>
+
+    </div>
+
+    <!-- Explore More -->
+    <div class="pf-column">
+
+      <h3>
+        <span class="pf-icon">✥</span>
+        Explore More
+      </h3>
+
+      <div class="pf-heading-line"></div>
+
+      <a href="destinations.html">
+        <span class="pf-icon">◎</span>
+        Destinations
+      </a>
+
+      <a href="#packages">
+        <span class="pf-icon">▤</span>
+        Holiday Packages
+      </a>
+
+      <a href="index.html#about">
+        <span class="pf-icon">♙</span>
+        About Us
+      </a>
+
+      <a href="#contact">
+        <span class="pf-icon">✉</span>
+        Contact Us
+      </a>
+
+    </div>
+
+    <!-- Contact Section -->
+    <div class="pf-column pf-contact">
+
+      <h3>
+        <span class="pf-icon">♧</span>
+        Get In Touch
+      </h3>
+
+      <div class="pf-heading-line"></div>
+
+      <a href="tel:+919899278644">
+        <span class="pf-icon">☎</span>
+        +91 98992 78644
+      </a>
+
+      <a href="mailto:sales.travellpartner.com@gmail.com">
+        <span class="pf-icon">✉</span>
+        <span class="pf-email">
+          sales.travellpartner.com@gmail.com
+        </span>
+      </a>
+
+    </div>
+
+  </div>
+
+  <!-- Bottom Footer -->
+  <div class="pf-bottom">
+
+    <div class="pf-copyright">
+      <span class="pf-icon">✦</span>
+      © <span id="year"></span>
+      Travellpartner. All rights reserved.
+    </div>
+
+    <div class="pf-bottom-links">
+      <a href="index.html#about">About Us</a>
+      <a href="#packages">Holiday Packages</a>
+      <a href="#contact">Contact Us</a>
+    </div>
+
+    <div class="pf-categories">
+      Domestic · International · Custom Holidays
+      <span class="pf-icon">✈</span>
+    </div>
+
+    <a class="pf-admin" href="admin/">
+      Admin area
+    </a>
+
+  </div>
+
+</footer>
+
+
+<script>
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+</script>
+
+<script src="destination.js?v=editorial1"></script><script>if(typeof selectedDestination!=="undefined"&&selectedDestination){const d=selectedDestination;const photo=document.getElementById("destinationEditorialPhoto");photo.alt="Travel scenery in "+d.name;photo.onerror=()=>{photo.onerror=null;photo.src=d.image};photo.src=destinationKey==="northeast"?d.image:d.image.replace("photo-01.webp","photo-02.webp");document.getElementById("destinationStory").textContent=destinationKey==="dubai"?"Spend your mornings exploring architectural icons, afternoons discovering waterfront neighbourhoods and evenings enjoying desert sunsets or dinner by the marina. From family attractions to romantic resort stays, Dubai combines adventure, shopping, culture and relaxation. We tailor your itinerary around your pace, preferred hotel and interests.":"Discover "+d.name+" through a personalised itinerary combining "+d.highlights.join(", ")+". Our team can help balance sightseeing, comfortable accommodation and time to unwind.";}</script>
+<script src="app.js"></script>
+
+<a class="tp-float" href="https://wa.me/919899278644" aria-label="Chat on WhatsApp">WhatsApp ↗</a><script src="lead-upgrade.js"></script></body>
+</html>
+

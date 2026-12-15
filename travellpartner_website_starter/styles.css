@@ -2091,3 +2091,86 @@ footer {
   background: #062344;
 }
 
+/* =========================================
+   COMPACT PREMIUM FOOTER
+   ========================================= */
+
+@media (min-width: 1201px) {
+
+  .pf-main {
+    min-height: 0;
+    padding: 25px 24% 65px 3%;
+    gap: 18px;
+    align-items: start;
+    background-size: 100% 100%;
+  }
+
+  .pf-logo {
+    max-width: 300px;
+    margin-bottom: 8px;
+  }
+
+  .pf-tagline {
+    font-size: 17px;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .pf-gold-swoosh {
+    width: 55%;
+    height: 8px;
+    margin: 5px 0 12px auto;
+  }
+
+  .pf-whatsapp {
+    padding: 8px 18px;
+    font-size: 14px;
+    gap: 10px;
+  }
+
+  .pf-whatsapp span {
+    font-size: 19px;
+  }
+
+  .pf-column {
+    min-height: 0;
+    padding: 3px 0 3px 18px;
+  }
+
+  .pf-column h3 {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+
+  .pf-heading-line {
+    height: 2px;
+    margin-bottom: 16px;
+  }
+
+  .pf-column > a {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 12px;
+  }
+
+  .pf-icon {
+    font-size: 18px;
+  }
+
+  .pf-column h3 .pf-icon {
+    font-size: 22px;
+  }
+
+  .pf-email {
+    font-size: 12px;
+  }
+
+  .pf-bottom {
+    padding: 12px 3%;
+    font-size: 12px;
+    gap: 10px 18px;
+  }
+
+}
+
+/* END COMPACT PREMIUM FOOTER */

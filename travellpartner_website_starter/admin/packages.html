@@ -91,6 +91,7 @@ button:disabled{opacity:.5;cursor:wait}
 </div>
 </div>
 
+<div class="container"><section class="panel" id="advancedPanel" hidden><h2 id="advancedHeading">Advanced package details</h2><p>Save the basic package first. Enter one item per line for lists; itinerary lines should start with the day number.</p><form id="advancedForm"><label for="detail_gallery">Gallery image URLs</label><textarea id="detail_gallery" rows="3"></textarea><label for="detail_highlights">Package highlights</label><textarea id="detail_highlights" rows="3"></textarea><label for="detail_itinerary">Day-wise itinerary</label><textarea id="detail_itinerary" rows="3"></textarea><label for="detail_hotels">Hotel and room details</label><textarea id="detail_hotels" rows="3"></textarea><label for="detail_inclusions">Inclusions</label><textarea id="detail_inclusions" rows="3"></textarea><label for="detail_exclusions">Exclusions</label><textarea id="detail_exclusions" rows="3"></textarea><label for="detail_faqs">FAQs (question and answer)</label><textarea id="detail_faqs" rows="3"></textarea><label for="detail_payment_policy">Payment policy</label><textarea id="detail_payment_policy" rows="3"></textarea><label for="detail_cancellation_policy">Cancellation policy</label><textarea id="detail_cancellation_policy" rows="3"></textarea><label for="detail_seo_title">SEO title</label><textarea id="detail_seo_title" rows="3"></textarea><label for="detail_seo_description">SEO description</label><textarea id="detail_seo_description" rows="3"></textarea><label for="galleryUpload">Add gallery photos (JPG, PNG, WebP; max 3 MB each)</label><input id="galleryUpload" type="file" multiple accept="image/jpeg,image/png,image/webp"><label><input id="detail_featured" type="checkbox" style="width:auto"> Featured package</label><button id="detailSave" type="submit" disabled>Save advanced details</button><button type="button" class="secondary" onclick="document.getElementById('advancedPanel').hidden=true">Close</button><p id="detailStatus" role="status"></p></form></section></div>
 <script>
 const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
 const $=id=>document.getElementById(id);
@@ -181,7 +182,7 @@ function renderPackages(){
         </div>
         <p>${escapeHTML(p.description)}</p>
 
-        <button onclick="editPackage(${Number(p.id)})">Edit</button>
+        <button onclick="editPackage(${Number(p.id)})">Edit</button><button onclick="openDetails(${Number(p.id)})">Advanced Details</button>
 
         ${active
           ?'<button class="secondary" onclick="changeStatus('+Number(p.id)+',\'unpublish\')">Unpublish</button>'
@@ -351,6 +352,56 @@ $("packageForm").addEventListener("submit",async event=>{
   }
 });
 
+let detailId=null;
+let detailRequest=0;
+const detailLists=["gallery","highlights","itinerary","hotels","inclusions","exclusions","faqs"];
+const detailTexts=["payment_policy","cancellation_policy","seo_title","seo_description"];
+async function openDetails(id){
+  const seq=++detailRequest;
+  detailId=null;
+  $("advancedPanel").hidden=false;
+  $("advancedHeading").textContent="Advanced details — package #"+id;
+  $("advancedForm").reset();
+  $("detailSave").disabled=true;
+  $("detailStatus").textContent="Loading details...";
+  $("advancedPanel").scrollIntoView({behavior:"smooth"});
+  try{
+    const result=await api("/api/admin/packages/"+id+"/details");
+    if(seq!==detailRequest)return;
+    const d=result.details;
+    for(const k of detailLists)$("detail_"+k).value=(d[k]||[]).join("\n");
+    for(const k of detailTexts)$("detail_"+k).value=d[k]||"";
+    $("detail_featured").checked=!!d.featured;
+    detailId=id;
+    $("detailSave").disabled=false;
+    $("detailStatus").textContent="Ready to edit.";
+  }catch(e){if(seq===detailRequest)$("detailStatus").textContent=e.message;}
+}
+$("advancedForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!detailId)return;
+  const id=detailId,seq=detailRequest;
+  $("detailSave").disabled=true;
+  try{
+    const body={};
+    for(const k of detailLists)body[k]=$("detail_"+k).value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+    for(const k of detailTexts)body[k]=$("detail_"+k).value.trim();
+    body.featured=$("detail_featured").checked;
+    const files=Array.from($("galleryUpload").files);
+    if(files.some(f=>f.size>3*1024*1024||!["image/jpeg","image/png","image/webp"].includes(f.type)))throw Error("Each photo must be JPG, PNG or WebP and at most 3 MB.");
+    if(body.gallery.length+files.length>100)throw Error("Maximum 100 gallery images.");
+    for(const file of files){
+      $("detailStatus").textContent="Uploading gallery photo...";
+      const upload=await api("/api/admin/upload-image","POST",{mimeType:file.type,data:await fileToBase64(file)});
+      body.gallery.push(upload.imageUrl);
+      if(seq===detailRequest)$("detail_gallery").value=body.gallery.join("\n");
+    }
+    if(seq===detailRequest)$("galleryUpload").value="";
+    await api("/api/admin/packages/"+id+"/details","PUT",body);
+    if(seq===detailRequest)$("detailStatus").textContent="Advanced details saved successfully.";
+  }catch(e){if(seq===detailRequest)$("detailStatus").textContent="ERROR: "+e.message;}
+  finally{if(seq===detailRequest)$("detailSave").disabled=false;}
+});
 loadPackages();
 </script>
 </body>

@@ -290,15 +290,39 @@ const destinationKey = (new URLSearchParams(location.search).get("name") || "").
 const selectedDestination = Object.hasOwn(destinationCatalog, destinationKey) ? destinationCatalog[destinationKey] : null;
 window.travellpartnerDestination = selectedDestination ? selectedDestination.name : "";
 function setDestinationText(id, value) { document.getElementById(id).textContent = value; }
+const destinationSeoTitles = {
+  "kashmir": "Kashmir Tour Packages",
+  "kerala": "Kerala Holiday Packages",
+  "himachal": "Himachal Pradesh Tour Packages",
+  "goa": "Goa Holiday Packages",
+  "rajasthan": "Rajasthan Tour Packages",
+  "uttarakhand": "Uttarakhand Tour Packages",
+  "andaman": "Andaman Holiday Packages",
+  "northeast": "Northeast India Tour Packages",
+  "ladakh": "Ladakh Tour Packages",
+  "dubai": "Dubai Holiday Packages",
+  "bali": "Bali Holiday & Honeymoon Packages",
+  "thailand": "Thailand Holiday Packages",
+  "vietnam": "Vietnam Tour Packages",
+  "singapore": "Singapore Holiday Packages",
+  "malaysia": "Malaysia Holiday Packages",
+  "maldives": "Maldives Holiday & Honeymoon Packages",
+  "sri-lanka": "Sri Lanka Tour Packages",
+  "nepal": "Nepal Tour Packages",
+  "bhutan": "Bhutan Tour Packages"
+};
+function destinationMeta(key,value,attribute="property"){let tag=document.head.querySelector('meta['+attribute+'="'+key+'"]');if(!tag){tag=document.createElement("meta");tag.setAttribute(attribute,key);document.head.append(tag)}tag.content=value}
+function applyDestinationSeo(d,key){const title=destinationSeoTitles[key]+" | Travellpartner";const description=d.description+" Plan a personalised "+d.name+" holiday with Travellpartner.";const url="https://travellpartner.in/destination?name="+encodeURIComponent(key);document.title=title;destinationMeta("description",description,"name");let canonical=document.head.querySelector('link[rel="canonical"]');if(!canonical){canonical=document.createElement("link");canonical.rel="canonical";document.head.append(canonical)}canonical.href=url;for(const [k,v] of Object.entries({"og:type":"website","og:site_name":"Travellpartner","og:title":title,"og:description":description,"og:url":url,"og:image":"https://travellpartner.in/"+d.image}))destinationMeta(k,v);destinationMeta("twitter:card","summary_large_image","name");const schema=document.createElement("script");schema.type="application/ld+json";schema.textContent=JSON.stringify({"@context":"https://schema.org","@type":"WebPage",name:title,description,url,about:{"@type":"TouristDestination",name:d.name},breadcrumb:{"@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:"Home",item:"https://travellpartner.in/"},{"@type":"ListItem",position:2,name:"Destinations",item:"https://travellpartner.in/destinations"},{"@type":"ListItem",position:3,name:d.name,item:url}]}});document.head.append(schema)}
+
 if (selectedDestination) {
   const d = selectedDestination;
-  document.title = d.name + " Holiday Packages | Travellpartner";
-  document.querySelector('meta[name="description"]').content = d.description;
+  applyDestinationSeo(d,destinationKey);
   for (const [id,value] of Object.entries({destinationRegion:d.region.toUpperCase(),destinationTitle:"Explore "+d.name,destinationSubtitle:d.subtitle,breadcrumbDestination:d.name,overviewDestination:d.name,destinationDescription:d.description,destinationSeason:d.season,destinationDuration:d.duration,destinationTravelStyle:d.style,packageDestination:d.name})) setDestinationText(id,value);
   if (d.image) document.getElementById("destinationHero").style.backgroundImage = 'linear-gradient(90deg,rgba(8,30,48,.86),rgba(8,30,48,.25)),url("' + d.image + '")';
   d.highlights.forEach(name => { const card=document.createElement("article"); const title=document.createElement("h3"); title.textContent=name; const description=document.createElement("p"); description.textContent=attractionDescriptions[name] || ""; const number=document.createElement("span"); number.className="dp-attraction-number"; number.textContent=String(d.highlights.indexOf(name)+1).padStart(2,"0"); card.append(number,title,description); document.getElementById("attractionGrid").append(card); });
   document.querySelector('[name="destination"]').value=d.name;
 } else {
+  destinationMeta("robots","noindex, follow","name");
   setDestinationText("destinationTitle","Choose your next destination");
   setDestinationText("destinationSubtitle","Browse our destinations or contact us for a custom holiday.");
   setDestinationText("breadcrumbDestination","Explore");

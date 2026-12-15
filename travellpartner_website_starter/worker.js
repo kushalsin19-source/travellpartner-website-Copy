@@ -34,7 +34,7 @@ function cors(request, response) {
   const headers = new Headers(response.headers);
 
   const publicPreview = /^https:\/\/[a-z0-9-]+\.travellpartner-website-copy\.pages\.dev$/.test(origin || "") &&
-    ["/api/public/packages", "/api/public/enquiries"].includes(new URL(request.url).pathname);
+    (["/api/public/packages", "/api/public/enquiries"].includes(new URL(request.url).pathname) || /^\/api\/public\/packages\/\d+\/details$/.test(new URL(request.url).pathname));
   if (allowedOrigins.includes(origin) || publicPreview) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set(
@@ -1409,6 +1409,41 @@ export default {
     // ======================================
     // UNKNOWN ROUTE
     // ======================================
+
+    const detailsRoute = path.match(/^\/api\/(public|admin)\/packages\/(\d+)\/details$/);
+    if (detailsRoute) {
+      const admin = detailsRoute[1] === "admin";
+      const id = Number(detailsRoute[2]);
+      if (admin && !await authenticate(request, env)) return cors(request,json({success:false,message:"Unauthorized"},401));
+      if (method !== "GET" && !(admin && method === "PUT")) return cors(request,json({success:false,message:"Method not allowed"},405));
+      try {
+        const pkg = await env.DB.prepare(admin ? "SELECT id FROM packages WHERE id=?" : "SELECT p.id FROM packages p JOIN destinations d ON d.id=p.destination_id WHERE p.id=? AND lower(p.status)='active' AND lower(d.status)='active'").bind(id).first();
+        if (!pkg) return cors(request,json({success:false,message:"Package not found"},404));
+        const arrays=["gallery","highlights","itinerary","hotels","inclusions","exclusions","faqs"];
+        const strings=["payment_policy","cancellation_policy","seo_title","seo_description"];
+        if (method==="GET") {
+          const row=await env.DB.prepare("SELECT * FROM package_details WHERE package_id=?").bind(id).first();
+          const details={};
+          for(const k of arrays) details[k]=JSON.parse(row?.[k]||"[]");
+          for(const k of strings) details[k]=row?.[k]||"";
+          details.featured=Boolean(row?.featured);
+          return cors(request,json({success:true,details}));
+        }
+        const raw=await request.text();
+        if(raw.length>100000)return cors(request,json({success:false,message:"Details too large"},413));
+        const body=JSON.parse(raw);
+        const values=[];
+        for(const k of arrays){
+          const v=body[k]??[];
+          if(!Array.isArray(v)||v.length>100||v.some(x=>typeof x!=="string"||x.length>4000)|| (k==="gallery"&&v.some(x=>!x.startsWith(IMAGE_PREFIX))))return cors(request,json({success:false,message:"Invalid "+k},400));
+          values.push(JSON.stringify(v));
+        }
+        for(const k of strings){const v=body[k]??"";if(typeof v!=="string"||v.length>10000)return cors(request,json({success:false,message:"Invalid "+k},400));values.push(v);}
+        const keys=[...arrays,...strings,"featured"];
+        await env.DB.prepare("INSERT INTO package_details (package_id,"+keys.join(",")+") VALUES ("+Array(keys.length+1).fill("?").join(",")+") ON CONFLICT(package_id) DO UPDATE SET "+keys.map(k=>k+"=excluded."+k).join(",")+",updated_at=CURRENT_TIMESTAMP").bind(id,...values,body.featured===true?1:0).run();
+        return cors(request,json({success:true}));
+      }catch(error){console.error("Package details error",error);return cors(request,json({success:false,message:"Unable to process package details"},500));}
+    }
 
     return cors(request, json({
       success: false,

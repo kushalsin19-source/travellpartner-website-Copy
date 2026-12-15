@@ -209,7 +209,9 @@ window.travellpartnerPackages = data.packages;
 setupFilters();
 
 // Display all packages initially
-render(data.packages);
+render(window.travellpartnerDestination
+  ? data.packages.filter(p => String(p.destination || "").trim().toLowerCase() === window.travellpartnerDestination.toLowerCase())
+  : data.packages);
 
   } catch (error) {
     console.error("Package loading error:", error);
@@ -323,5 +325,5 @@ Details: ${enquiry.message || "None"}`;
 
 // Initialise and load live packages
 window.travellpartnerPackages = [];
-loadPackages();
+if (!grid.hidden && !grid.closest('[hidden]')) loadPackages();
 

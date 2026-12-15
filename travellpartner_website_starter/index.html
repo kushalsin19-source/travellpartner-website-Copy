@@ -13,6 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="destination-directory.css">
+<link rel="stylesheet" href="lead-upgrade.css">
 </head>
 
 <body>
@@ -37,10 +38,10 @@ Thoughtfully planned holidays. Personal travel assistance.
 
 <nav id="nav">
 <a href="destinations.html">Destinations</a>
-<a href="#packages">Holiday packages</a>
+<a href="holidays.html">Holiday packages</a>
 <a href="#why">Why us</a>
 <a href="#about">About</a>
-<a class="navbutton" href="#contact">Plan your trip</a>
+<a class="tp-quote" href="https://wa.me/919899278644">Free quote</a><a class="navbutton" href="index.html#contact" data-plan>Plan my trip</a>
 </nav>
 </header>
 
@@ -60,13 +61,7 @@ Thoughtfully planned holidays. Personal travel assistance.
 <div class="hero-caption">— FIND YOUR NEXT STORY</div>
 </section>
 
-<section class="intro-strip">
-<div>
-<small>WHERE TO NEXT?</small>
-<strong>Let's find a holiday that feels like you.</strong>
-</div>
-<a class="button darkbutton" href="#contact">Start planning →</a>
-</section>
+<section class="tp-search"><form action="holidays.html" method="get"><label>Destination<select name="destination"><option value="">Anywhere</option><option>Kashmir</option><option>Kerala</option><option>Himachal Pradesh</option><option>Goa</option><option>Rajasthan</option><option>Uttarakhand</option><option>Andaman</option><option>Northeast India</option><option>Ladakh</option><option>Dubai</option><option>Bali</option><option>Thailand</option><option>Vietnam</option><option>Singapore</option><option>Malaysia</option><option>Maldives</option><option>Sri Lanka</option><option>Nepal</option><option>Bhutan</option></select></label><label>Travel month<select name="month"><option value="">Flexible</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label><label>Travellers<select name="travellers"><option>2 adults</option><option>1 adult</option><option>Family with children</option><option>3–4 travellers</option><option>5+ travellers</option></select></label><label>Duration<select name="duration"><option value="">Any duration</option><option value="2-3">2–3 nights</option><option value="4-5">4–5 nights</option><option value="6-7">6–7 nights</option><option value="8-99">8+ nights</option></select></label><button class="button darkbutton">Search holidays →</button></form><p>Popular: <a href="holidays.html?destination=Kashmir">Kashmir</a> <a href="holidays.html?destination=Bali">Bali</a> <a href="holidays.html?destination=Dubai">Dubai</a> <a href="holidays.html?destination=Thailand">Thailand</a></p></section>
 
 <section class="section" id="destinations">
 <div class="heading">
@@ -122,28 +117,10 @@ Thoughtfully planned holidays. Personal travel assistance.
 <p>Good journeys begin with thoughtful planning and people who care about the details.</p>
 </div>
 
-<div class="promises">
-<article>
-<i>✦</i>
-<h3>Made for you</h3>
-<p>Flexible itineraries shaped around your interests, budget and travel style.</p>
-</article>
-
-<article>
-<i>⌖</i>
-<h3>Thoughtful choices</h3>
-<p>Handpicked stays, experiences and suggestions to make planning easier.</p>
-</article>
-
-<article>
-<i>♡</i>
-<h3>Here to help</h3>
-<p>Personal assistance from your first enquiry through the planning process.</p>
-</article>
-</div>
+<div class="tp-benefits"><article><i>✦</i><h3>Handpicked holidays</h3><p>Thoughtful stays and experiences.</p></article><article><i>◎</i><h3>Customisable trips</h3><p>Choose your pace, hotels and sightseeing.</p></article><article><i>♡</i><h3>Personal assistance</h3><p>Talk to our team directly.</p></article><article><i>✓</i><h3>Clear quotations</h3><p>Ask for inclusions and exclusions.</p></article><article><i>₹</i><h3>Budget-conscious planning</h3><p>Options shaped around your budget.</p></article></div>
 </section>
 
-<section class="quote" id="about">
+<section class="section tp-steps"><h2>From idea to adventure.</h2><div class="tp-benefits"><article><i>01</i><h3>Share your plans</h3></article><article><i>02</i><h3>Receive options</h3></article><article><i>03</i><h3>Make it yours</h3></article><article><i>04</i><h3>Book and enjoy</h3></article></div></section><section class="quote" id="about">
 <p class="eyebrow light">A NOTE FROM TRAVELLPARTNER</p>
 <h2>Every great journey<br>starts with a <em>conversation.</em></h2>
 <p>We believe travel should feel exciting from the very first idea. Share your plans with us and let's make your next getaway happen.</p>
@@ -164,47 +141,7 @@ Thoughtfully planned holidays. Personal travel assistance.
 </div>
 </div>
 
-<form id="enquiryForm">
-<h3>Tell us about your trip</h3>
-
-<label>Your name
-<input name="name" required placeholder="Full name">
-</label>
-
-<div class="two">
-<label>Phone number
-<input name="phone" required placeholder="+91" inputmode="tel">
-</label>
-
-<label>Destination
-<input name="destination" placeholder="Where would you like to go?">
-</label>
-</div>
-
-<div class="two">
-<label>Travel month
-<input name="month" placeholder="e.g. May 2027">
-</label>
-
-<label>Travellers
-<select name="travellers">
-<option>2 adults</option>
-<option>1 adult</option>
-<option>3–4 travellers</option>
-<option>5–8 travellers</option>
-<option>9+ travellers</option>
-<option>Family with children</option>
-</select>
-</label>
-</div>
-
-<label>Anything else?
-<textarea name="message" rows="3" placeholder="Tell us about your plans (optional)"></textarea>
-</label>
-
-<button class="button darkbutton" type="submit">Send enquiry on WhatsApp ↗</button>
-<small class="formnote">Your details will be shared with Travellpartner through WhatsApp when you submit.</small>
-</form>
+<form id="enquiryForm"><h3>Get your free holiday plan</h3><label>Destination (optional)<input name="destination" list="tp-destinations" placeholder="Where to?"></label><datalist id="tp-destinations"><option>Kashmir</option><option>Kerala</option><option>Himachal Pradesh</option><option>Goa</option><option>Rajasthan</option><option>Uttarakhand</option><option>Andaman</option><option>Northeast India</option><option>Ladakh</option><option>Dubai</option><option>Bali</option><option>Thailand</option><option>Vietnam</option><option>Singapore</option><option>Malaysia</option><option>Maldives</option><option>Sri Lanka</option><option>Nepal</option><option>Bhutan</option></datalist><div class="two"><label>Your name<input name="name" required autocomplete="name" placeholder="Full name"></label><label>Travel month<select name="month"><option>Flexible</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label></div><label>WhatsApp / phone<input name="phone" required type="tel" autocomplete="tel" placeholder="+91 98765 43210"></label><input type="hidden" name="travellers"><input type="hidden" name="message"><button class="button darkbutton" type="submit">Get my free holiday plan →</button><small class="formnote">By submitting, you agree that Travellpartner may contact you about this trip by phone or WhatsApp.</small></form>
 </section>
 
 </main>
@@ -365,6 +302,6 @@ document.getElementById("year").textContent =
 
 <script src="app.js"></script>
 
-</body>
+<a class="tp-float" href="https://wa.me/919899278644" aria-label="Chat on WhatsApp">WhatsApp ↗</a><script src="lead-upgrade.js"></script></body>
 </html>
 

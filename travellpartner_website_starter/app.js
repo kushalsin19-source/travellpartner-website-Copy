@@ -15,6 +15,7 @@ function esc(value) {
 }
 
 function formatPrice(value) {
+  if (value === null || value === undefined || value === "") return "Price on request";
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "Price on request";
 
@@ -29,13 +30,13 @@ function render(packages) {
     grid.innerHTML = `
       <p class="package-message">
         No packages are currently available for this destination.
-        Contact us to plan a customised holiday.
+        <a href="#contact" data-plan>Request a customised holiday →</a>
       </p>`;
     return;
   }
 
   grid.innerHTML = packages.map(p => {
-    const price = Number(p.price);
+    const price = p.price == null || p.price === "" ? NaN : Number(p.price);
 
     const offerPrice =
       p.offer_price === null || p.offer_price === ""
@@ -95,9 +96,7 @@ function render(packages) {
             </div>
 
             <a class="enquire"
-              target="_blank"
-              rel="noopener"
-              href="https://wa.me/${PHONE}?text=${encodeURIComponent(message)}">
+              data-plan data-destination="${esc(p.destination)}" data-package="${esc(p.title)}" href="#contact">
               ENQUIRE ↗
             </a>
           </div>
@@ -207,6 +206,7 @@ window.travellpartnerPackages = data.packages;
 
 // Generate destination filters from live packages
 setupFilters();
+if (window.tpApplyFilters) { window.tpApplyFilters(); return; }
 
 // Display all packages initially
 render(window.travellpartnerDestination

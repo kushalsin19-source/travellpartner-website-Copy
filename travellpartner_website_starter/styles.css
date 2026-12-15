@@ -2029,3 +2029,65 @@ footer {
 }
 
 /* END PREMIUM FOOTER */
+
+/* PREMIUM FOOTER - FINAL SPACING */
+
+@media (min-width: 1201px) {
+
+  .pf-main {
+    min-height: 450px;
+    padding: 40px 25% 145px 3%;
+    gap: 20px;
+  }
+
+  .pf-logo {
+    max-width: 340px;
+    margin-bottom: 10px;
+  }
+
+  .pf-tagline {
+    font-size: clamp(15px, 1.05vw, 21px);
+    line-height: 1.5;
+  }
+
+  .pf-gold-swoosh {
+    width: 60%;
+    height: 12px;
+    margin: 6px 0 16px auto;
+  }
+
+  .pf-whatsapp {
+    padding: 10px 20px;
+    font-size: 15px;
+  }
+
+  .pf-column {
+    min-height: 230px;
+    padding-left: 20px;
+  }
+
+  .pf-column > a {
+    margin-bottom: 17px;
+  }
+
+  .pf-contact {
+    position: relative;
+    z-index: 2;
+  }
+
+  .pf-email {
+    font-size: 12px;
+    text-shadow: 0 1px 5px #062344;
+  }
+
+}
+
+.pf-bottom {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.pf-whatsapp {
+  background: #062344;
+}
+

@@ -12,22 +12,7 @@ const destinationCatalog = {
       "Gulmarg",
       "Pahalgam"
     ],
-    "image": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Landscape_reflection_in_Dal_Lake%2C_Srinagar%2C_Kashmir%2C_India.jpg"
-  },
-  "switzerland": {
-    "name": "Switzerland",
-    "region": "Europe",
-    "subtitle": "Alpine villages, scenic rail journeys and mountain panoramas.",
-    "description": "Explore lakeside towns, mountain railways and spectacular Alpine scenery.",
-    "season": "June–September for hiking; winter for skiing",
-    "duration": "7–10 days",
-    "style": "Couples, families, scenic journeys",
-    "highlights": [
-      "Lucerne",
-      "Interlaken",
-      "Zermatt"
-    ],
-    "image": ""
+    "image": "images/destinations/kashmir.svg"
   },
   "bali": {
     "name": "Bali",
@@ -42,7 +27,7 @@ const destinationCatalog = {
       "Uluwatu",
       "Tanah Lot"
     ],
-    "image": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=900&q=85"
+    "image": "images/destinations/bali.svg"
   },
   "kerala": {
     "name": "Kerala",
@@ -57,7 +42,7 @@ const destinationCatalog = {
       "Alappuzha",
       "Kovalam"
     ],
-    "image": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=900&q=85"
+    "image": "images/destinations/kerala.svg"
   },
   "dubai": {
     "name": "Dubai",
@@ -72,7 +57,232 @@ const destinationCatalog = {
       "Dubai Marina",
       "Desert safari"
     ],
-    "image": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=85"
+    "image": "images/destinations/dubai.svg"
+  },
+  "himachal": {
+    "name": "Himachal Pradesh",
+    "region": "India",
+    "subtitle": "Discover Himachal Pradesh at your own pace.",
+    "description": "Explore Shimla, Manali, Dharamshala with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Shimla",
+      "Manali",
+      "Dharamshala"
+    ],
+    "image": "images/destinations/himachal.svg"
+  },
+  "goa": {
+    "name": "Goa",
+    "region": "India",
+    "subtitle": "Discover Goa at your own pace.",
+    "description": "Explore Calangute, Old Goa, Palolem with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Calangute",
+      "Old Goa",
+      "Palolem"
+    ],
+    "image": "images/destinations/goa.svg"
+  },
+  "rajasthan": {
+    "name": "Rajasthan",
+    "region": "India",
+    "subtitle": "Discover Rajasthan at your own pace.",
+    "description": "Explore Jaipur, Udaipur, Jaisalmer with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Jaipur",
+      "Udaipur",
+      "Jaisalmer"
+    ],
+    "image": "images/destinations/rajasthan.svg"
+  },
+  "uttarakhand": {
+    "name": "Uttarakhand",
+    "region": "India",
+    "subtitle": "Discover Uttarakhand at your own pace.",
+    "description": "Explore Rishikesh, Nainital, Mussoorie with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Rishikesh",
+      "Nainital",
+      "Mussoorie"
+    ],
+    "image": "images/destinations/uttarakhand.svg"
+  },
+  "andaman": {
+    "name": "Andaman",
+    "region": "India",
+    "subtitle": "Discover Andaman at your own pace.",
+    "description": "Explore Port Blair, Havelock, Neil Island with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Port Blair",
+      "Havelock",
+      "Neil Island"
+    ],
+    "image": "images/destinations/andaman.svg"
+  },
+  "northeast": {
+    "name": "Northeast India",
+    "region": "India",
+    "subtitle": "Discover Northeast India at your own pace.",
+    "description": "Explore Shillong, Cherrapunji, Kaziranga with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Shillong",
+      "Cherrapunji",
+      "Kaziranga"
+    ],
+    "image": "images/destinations/northeast.svg"
+  },
+  "ladakh": {
+    "name": "Ladakh",
+    "region": "India",
+    "subtitle": "Discover Ladakh at your own pace.",
+    "description": "Explore Leh, Pangong Lake, Nubra Valley with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Leh",
+      "Pangong Lake",
+      "Nubra Valley"
+    ],
+    "image": "images/destinations/ladakh.svg"
+  },
+  "thailand": {
+    "name": "Thailand",
+    "region": "Asia",
+    "subtitle": "Discover Thailand at your own pace.",
+    "description": "Explore Bangkok, Phuket, Krabi with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Bangkok",
+      "Phuket",
+      "Krabi"
+    ],
+    "image": "images/destinations/thailand.svg"
+  },
+  "vietnam": {
+    "name": "Vietnam",
+    "region": "Asia",
+    "subtitle": "Discover Vietnam at your own pace.",
+    "description": "Explore Hanoi, Ha Long Bay, Hoi An with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Hanoi",
+      "Ha Long Bay",
+      "Hoi An"
+    ],
+    "image": "images/destinations/vietnam.svg"
+  },
+  "singapore": {
+    "name": "Singapore",
+    "region": "Asia",
+    "subtitle": "Discover Singapore at your own pace.",
+    "description": "Explore Marina Bay, Sentosa, Gardens by the Bay with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Marina Bay",
+      "Sentosa",
+      "Gardens by the Bay"
+    ],
+    "image": "images/destinations/singapore.svg"
+  },
+  "malaysia": {
+    "name": "Malaysia",
+    "region": "Asia",
+    "subtitle": "Discover Malaysia at your own pace.",
+    "description": "Explore Kuala Lumpur, Langkawi, Penang with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Kuala Lumpur",
+      "Langkawi",
+      "Penang"
+    ],
+    "image": "images/destinations/malaysia.svg"
+  },
+  "maldives": {
+    "name": "Maldives",
+    "region": "Indian Ocean",
+    "subtitle": "Discover Maldives at your own pace.",
+    "description": "Explore Malé, Island resorts, Coral reefs with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Malé",
+      "Island resorts",
+      "Coral reefs"
+    ],
+    "image": "images/destinations/maldives.svg"
+  },
+  "sri-lanka": {
+    "name": "Sri Lanka",
+    "region": "Asia",
+    "subtitle": "Discover Sri Lanka at your own pace.",
+    "description": "Explore Kandy, Ella, Galle with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Kandy",
+      "Ella",
+      "Galle"
+    ],
+    "image": "images/destinations/sri-lanka.svg"
+  },
+  "nepal": {
+    "name": "Nepal",
+    "region": "Asia",
+    "subtitle": "Discover Nepal at your own pace.",
+    "description": "Explore Kathmandu, Pokhara, Chitwan with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Kathmandu",
+      "Pokhara",
+      "Chitwan"
+    ],
+    "image": "images/destinations/nepal.svg"
+  },
+  "bhutan": {
+    "name": "Bhutan",
+    "region": "Asia",
+    "subtitle": "Discover Bhutan at your own pace.",
+    "description": "Explore Paro, Thimphu, Punakha with a tailor-made holiday.",
+    "season": "Varies by region and activity",
+    "duration": "Tailored to your itinerary",
+    "style": "Couples, families and explorers",
+    "highlights": [
+      "Paro",
+      "Thimphu",
+      "Punakha"
+    ],
+    "image": "images/destinations/bhutan.svg"
   }
 };
 const attractionDescriptions = {"Srinagar":"Glide across Dal Lake and explore gardens and traditional houseboats.","Gulmarg":"Mountain meadows, gondola rides and seasonal snow.","Pahalgam":"Riverside walks and scenic Himalayan valleys.","Lucerne":"Lakeside promenades and historic bridges.","Interlaken":"A gateway to Alpine lakes and mountain excursions.","Zermatt":"Mountain village scenery beneath the Matterhorn.","Ubud":"Rice terraces, local arts and cultural experiences.","Uluwatu":"Clifftop temples and ocean sunsets.","Tanah Lot":"A striking coastal temple and sunset views.","Munnar":"Rolling tea gardens and misty hill landscapes.","Alappuzha":"Houseboat journeys through palm-lined backwaters.","Kovalam":"Relaxed beach days and coastal scenery.","Downtown Dubai":"Landmark architecture and city attractions.","Dubai Marina":"Waterfront promenades and skyline views.","Desert safari":"Dune landscapes and desert experiences."};

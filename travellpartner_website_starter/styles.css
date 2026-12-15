@@ -1665,3 +1665,367 @@ footer {
     text-align: center;
   }
 }
+
+/* =========================================
+   TRAVELLPARTNER PREMIUM FOOTER
+   ========================================= */
+
+.premium-footer {
+  --pf-gold: #D4AF37;
+  --pf-navy: #062344;
+  --pf-teal: #0F9D8E;
+
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--pf-navy);
+  color: #ffffff;
+  font-family: "DM Sans", sans-serif;
+  overflow: hidden;
+}
+
+.premium-footer * {
+  box-sizing: border-box;
+}
+
+.premium-footer a {
+  color: #ffffff;
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.premium-footer a:hover {
+  color: var(--pf-gold);
+}
+
+/* MAIN FOOTER AREA */
+
+.pf-main {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.35fr)
+    minmax(0, 1fr)
+    minmax(0, 0.85fr)
+    minmax(0, 1.15fr);
+
+  align-items: start;
+  gap: 24px;
+
+  width: 100%;
+  max-width: none;
+  min-height: 410px;
+
+  margin: 0;
+  padding: 60px 23% 120px 3%;
+
+  background-image:
+    url("images/footer-bg-travel.png");
+
+  background-size: 100% 100%;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+/* BRAND SECTION */
+
+.pf-brand {
+  min-width: 0;
+  padding-right: 12px;
+}
+
+.pf-logo {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  object-fit: contain;
+  margin: 0 0 22px;
+}
+
+.pf-tagline {
+  color: #ffffff;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(16px, 1.3vw, 23px);
+  font-weight: 500;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* GOLD CURVED UNDERLINE */
+
+.pf-gold-swoosh {
+  width: 65%;
+  height: 18px;
+  margin: 8px 0 25px auto;
+  border-top: 3px solid var(--pf-gold);
+  border-radius: 50%;
+  transform: rotate(-5deg);
+}
+
+/* WHATSAPP BUTTON */
+
+.pf-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  padding: 13px 22px;
+  border: 2px solid var(--pf-gold);
+  border-radius: 50px;
+
+  color: #ffffff;
+  background: rgba(4, 29, 57, 0.65);
+
+  font-size: 16px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.pf-whatsapp span {
+  color: var(--pf-gold);
+  font-size: 22px;
+}
+
+.pf-whatsapp:hover {
+  background: var(--pf-gold);
+  color: var(--pf-navy);
+  transform: translateY(-2px);
+}
+
+.pf-whatsapp:hover span {
+  color: var(--pf-navy);
+}
+
+/* FOOTER COLUMNS */
+
+.pf-column {
+  min-width: 0;
+  min-height: 245px;
+  padding: 5px 0 5px 22px;
+  border-left: 1px solid rgba(212, 175, 55, 0.65);
+}
+
+.pf-column h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #ffffff;
+  font-family: "DM Sans", sans-serif;
+  font-size: clamp(17px, 1.25vw, 24px);
+  font-weight: 700;
+  line-height: 1.3;
+
+  margin: 0 0 12px;
+}
+
+.pf-heading-line {
+  width: 95px;
+  height: 3px;
+  margin: 0 0 24px 30px;
+
+  background: linear-gradient(
+    90deg,
+    #D4AF37,
+    rgba(212, 175, 55, 0)
+  );
+}
+
+.pf-column > a {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  font-size: clamp(13px, 0.9vw, 16px);
+  font-weight: 400;
+  line-height: 1.5;
+
+  margin: 0 0 20px;
+}
+
+.pf-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  color: var(--pf-gold);
+  font-family: Arial, sans-serif;
+  font-size: 21px;
+  line-height: 1.1;
+  font-variant-emoji: text;
+}
+
+.pf-column h3 .pf-icon {
+  font-size: 25px;
+}
+
+/* CONTACT INFORMATION */
+
+.pf-contact {
+  min-width: 0;
+}
+
+.pf-email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+/* BOTTOM FOOTER */
+
+.pf-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 16px 25px;
+  width: 100%;
+
+  padding: 23px 3%;
+  margin: 0;
+
+  background: #041C36;
+  border-top: 2px solid var(--pf-gold);
+
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pf-copyright {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pf-bottom-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pf-bottom-links a + a {
+  border-left: 1px solid var(--pf-gold);
+  padding-left: 12px;
+}
+
+.pf-categories {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pf-admin {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* TABLET AND SMALL DESKTOP */
+
+@media (max-width: 1200px) {
+
+  .pf-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 35px;
+    padding: 45px 5% 180px;
+
+    background-size: auto 240px;
+    background-position: right bottom;
+    background-color: #062344;
+  }
+
+  .pf-logo {
+    max-width: 320px;
+  }
+
+  .pf-column {
+    min-height: auto;
+  }
+
+  .pf-column h3 {
+    font-size: 22px;
+  }
+
+  .pf-column > a {
+    font-size: 15px;
+  }
+
+  .pf-email {
+    font-size: 14px;
+  }
+
+  .pf-bottom {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+  .pf-main {
+    grid-template-columns: 1fr;
+    gap: 28px;
+
+    padding: 35px 24px 155px;
+    background-size: auto 155px;
+    background-position: right bottom;
+  }
+
+  .pf-brand {
+    padding: 0;
+    text-align: center;
+  }
+
+  .pf-logo {
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto 18px;
+  }
+
+  .pf-tagline {
+    font-size: 18px;
+  }
+
+  .pf-gold-swoosh {
+    width: 150px;
+    margin: 10px auto 20px;
+  }
+
+  .pf-column {
+    border-left: none;
+    border-top: 1px solid rgba(212, 175, 55, 0.4);
+    padding: 22px 0 0;
+  }
+
+  .pf-column h3 {
+    font-size: 21px;
+  }
+
+  .pf-column > a {
+    margin-bottom: 16px;
+  }
+
+  .pf-bottom {
+    flex-direction: column;
+    padding: 22px 16px;
+    gap: 15px;
+    font-size: 12px;
+  }
+
+  .pf-copyright {
+    display: block;
+  }
+
+  .pf-categories {
+    justify-content: center;
+  }
+
+}
+
+/* END PREMIUM FOOTER */

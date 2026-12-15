@@ -83,7 +83,7 @@ function render(packages) {
             ${esc(p.duration || "Custom duration")}
           </div>
 
-          <h3>${esc(p.title)}</h3>
+          <h3><a href="package.html?id=${encodeURIComponent(p.id)}">${esc(p.title)}</a></h3>
 
           <p class="card-desc">
             ${esc(p.description || "Contact us for complete package details.")}
@@ -96,8 +96,8 @@ function render(packages) {
             </div>
 
             <a class="enquire"
-              data-plan data-destination="${esc(p.destination)}" data-package="${esc(p.title)}" href="#contact">
-              ENQUIRE ↗
+              href="package.html?id=${encodeURIComponent(p.id)}">
+              VIEW PACKAGE ↗
             </a>
           </div>
         </div>

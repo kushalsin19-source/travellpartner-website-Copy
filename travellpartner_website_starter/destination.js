@@ -12,7 +12,7 @@ const destinationCatalog = {
       "Gulmarg",
       "Pahalgam"
     ],
-    "image": "images/destinations/kashmir.svg"
+    "image": "images/destinations/kashmir/photo-01.webp"
   },
   "bali": {
     "name": "Bali",
@@ -27,7 +27,7 @@ const destinationCatalog = {
       "Uluwatu",
       "Tanah Lot"
     ],
-    "image": "images/destinations/bali.svg"
+    "image": "images/destinations/bali/photo-01.webp"
   },
   "kerala": {
     "name": "Kerala",
@@ -42,7 +42,7 @@ const destinationCatalog = {
       "Alappuzha",
       "Kovalam"
     ],
-    "image": "images/destinations/kerala.svg"
+    "image": "images/destinations/kerala/photo-01.webp"
   },
   "dubai": {
     "name": "Dubai",
@@ -57,7 +57,7 @@ const destinationCatalog = {
       "Dubai Marina",
       "Desert safari"
     ],
-    "image": "images/destinations/dubai.svg"
+    "image": "images/destinations/dubai/photo-01.webp"
   },
   "himachal": {
     "name": "Himachal Pradesh",
@@ -72,7 +72,7 @@ const destinationCatalog = {
       "Manali",
       "Dharamshala"
     ],
-    "image": "images/destinations/himachal.svg"
+    "image": "images/destinations/himachal/photo-01.webp"
   },
   "goa": {
     "name": "Goa",
@@ -87,7 +87,7 @@ const destinationCatalog = {
       "Old Goa",
       "Palolem"
     ],
-    "image": "images/destinations/goa.svg"
+    "image": "images/destinations/goa/photo-01.webp"
   },
   "rajasthan": {
     "name": "Rajasthan",
@@ -102,7 +102,7 @@ const destinationCatalog = {
       "Udaipur",
       "Jaisalmer"
     ],
-    "image": "images/destinations/rajasthan.svg"
+    "image": "images/destinations/rajasthan/photo-01.webp"
   },
   "uttarakhand": {
     "name": "Uttarakhand",
@@ -117,7 +117,7 @@ const destinationCatalog = {
       "Nainital",
       "Mussoorie"
     ],
-    "image": "images/destinations/uttarakhand.svg"
+    "image": "images/destinations/uttarakhand/photo-01.webp"
   },
   "andaman": {
     "name": "Andaman",
@@ -132,7 +132,7 @@ const destinationCatalog = {
       "Havelock",
       "Neil Island"
     ],
-    "image": "images/destinations/andaman.svg"
+    "image": "images/destinations/andaman/photo-01.webp"
   },
   "northeast": {
     "name": "Northeast India",
@@ -147,7 +147,7 @@ const destinationCatalog = {
       "Cherrapunji",
       "Kaziranga"
     ],
-    "image": "images/destinations/northeast.svg"
+    "image": "images/destinations/northeast/photo-01.webp"
   },
   "ladakh": {
     "name": "Ladakh",
@@ -162,7 +162,7 @@ const destinationCatalog = {
       "Pangong Lake",
       "Nubra Valley"
     ],
-    "image": "images/destinations/ladakh.svg"
+    "image": "images/destinations/ladakh/photo-01.webp"
   },
   "thailand": {
     "name": "Thailand",
@@ -177,7 +177,7 @@ const destinationCatalog = {
       "Phuket",
       "Krabi"
     ],
-    "image": "images/destinations/thailand.svg"
+    "image": "images/destinations/thailand/photo-01.webp"
   },
   "vietnam": {
     "name": "Vietnam",
@@ -192,7 +192,7 @@ const destinationCatalog = {
       "Ha Long Bay",
       "Hoi An"
     ],
-    "image": "images/destinations/vietnam.svg"
+    "image": "images/destinations/vietnam/photo-01.webp"
   },
   "singapore": {
     "name": "Singapore",
@@ -207,7 +207,7 @@ const destinationCatalog = {
       "Sentosa",
       "Gardens by the Bay"
     ],
-    "image": "images/destinations/singapore.svg"
+    "image": "images/destinations/singapore/photo-01.webp"
   },
   "malaysia": {
     "name": "Malaysia",
@@ -222,7 +222,7 @@ const destinationCatalog = {
       "Langkawi",
       "Penang"
     ],
-    "image": "images/destinations/malaysia.svg"
+    "image": "images/destinations/malaysia/photo-01.webp"
   },
   "maldives": {
     "name": "Maldives",
@@ -237,7 +237,7 @@ const destinationCatalog = {
       "Island resorts",
       "Coral reefs"
     ],
-    "image": "images/destinations/maldives.svg"
+    "image": "images/destinations/maldives/photo-01.webp"
   },
   "sri-lanka": {
     "name": "Sri Lanka",
@@ -252,7 +252,7 @@ const destinationCatalog = {
       "Ella",
       "Galle"
     ],
-    "image": "images/destinations/sri-lanka.svg"
+    "image": "images/destinations/sri-lanka/photo-01.webp"
   },
   "nepal": {
     "name": "Nepal",
@@ -267,7 +267,7 @@ const destinationCatalog = {
       "Pokhara",
       "Chitwan"
     ],
-    "image": "images/destinations/nepal.svg"
+    "image": "images/destinations/nepal/photo-01.webp"
   },
   "bhutan": {
     "name": "Bhutan",
@@ -282,7 +282,7 @@ const destinationCatalog = {
       "Thimphu",
       "Punakha"
     ],
-    "image": "images/destinations/bhutan.svg"
+    "image": "images/destinations/bhutan/photo-01.webp"
   }
 };
 const attractionDescriptions = {"Srinagar":"Glide across Dal Lake and explore gardens and traditional houseboats.","Gulmarg":"Mountain meadows, gondola rides and seasonal snow.","Pahalgam":"Riverside walks and scenic Himalayan valleys.","Lucerne":"Lakeside promenades and historic bridges.","Interlaken":"A gateway to Alpine lakes and mountain excursions.","Zermatt":"Mountain village scenery beneath the Matterhorn.","Ubud":"Rice terraces, local arts and cultural experiences.","Uluwatu":"Clifftop temples and ocean sunsets.","Tanah Lot":"A striking coastal temple and sunset views.","Munnar":"Rolling tea gardens and misty hill landscapes.","Alappuzha":"Houseboat journeys through palm-lined backwaters.","Kovalam":"Relaxed beach days and coastal scenery.","Downtown Dubai":"Landmark architecture and city attractions.","Dubai Marina":"Waterfront promenades and skyline views.","Desert safari":"Dune landscapes and desert experiences."};

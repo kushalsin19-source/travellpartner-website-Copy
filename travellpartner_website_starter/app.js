@@ -91,7 +91,7 @@ function render(packages) {
 
           <div class="card-bottom">
             <div>
-              <div class="price-label">STARTING FROM / PERSON</div>
+              <div class="price-label">STARTING FROM</div>
               ${priceHTML}
             </div>
 
@@ -202,7 +202,10 @@ async function loadPackages() {
     }
 
     
-window.travellpartnerPackages = data.packages;
+const homepage = !!document.getElementById('destinationFilters') && !window.travellpartnerDestination && !window.tpApplyFilters;
+const featured = data.packages.filter(p => Number(p.featured) === 1);
+const visible = homepage ? (featured.length ? featured : data.packages).slice(0,6) : data.packages;
+window.travellpartnerPackages = visible;
 
 // Generate destination filters from live packages
 setupFilters();
@@ -211,7 +214,7 @@ if (window.tpApplyFilters) { window.tpApplyFilters(); return; }
 // Display all packages initially
 render(window.travellpartnerDestination
   ? data.packages.filter(p => String(p.destination || "").trim().toLowerCase() === window.travellpartnerDestination.toLowerCase())
-  : data.packages);
+  : visible);
 
   } catch (error) {
     console.error("Package loading error:", error);

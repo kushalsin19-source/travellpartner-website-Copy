@@ -501,8 +501,10 @@ export default {
             p.offer_price,
             p.image_url,
             p.status,
+            COALESCE(pd.featured, 0) AS featured,
             d.name AS destination
           FROM packages p
+          LEFT JOIN package_details pd ON pd.package_id = p.id
           LEFT JOIN destinations d
             ON p.destination_id = d.id
           WHERE lower(p.status) = 'active'

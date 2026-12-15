@@ -28,7 +28,7 @@ function render(packages) {
   if (!packages.length) {
     grid.innerHTML = `
       <p class="package-message">
-        No packages found in this category.
+        No packages are currently available for this destination.
         Contact us to plan a customised holiday.
       </p>`;
     return;
@@ -108,32 +108,79 @@ function render(packages) {
 }
 
 // Connect homepage category filters
+
+// Generate automatic destination filters
 function setupFilters() {
-  const buttons = document.querySelectorAll("[data-filter]");
+  const filterContainer =
+    document.getElementById("destinationFilters");
 
-  buttons.forEach(button => {
-    button.addEventListener("click", () => {
-      buttons.forEach(item => item.classList.remove("active"));
-      button.classList.add("active");
+  if (!filterContainer) return;
 
-      const filter = button.dataset.filter;
-      const allPackages = window.travellpartnerPackages || [];
+  const allPackages =
+    window.travellpartnerPackages || [];
 
-      let filteredPackages;
+  const destinationMap = new Map();
 
-      if (filter === "All") {
-        filteredPackages = allPackages;
-      } else {
-        filteredPackages = allPackages.filter(p =>
-          String(p.category || "").toLowerCase() === filter.toLowerCase()
-        );
+  allPackages.forEach(p => {
+    const destination =
+      String(p.destination || "").trim();
+
+    if (destination) {
+      const key = destination.toLowerCase();
+
+      if (!destinationMap.has(key)) {
+        destinationMap.set(key, destination);
       }
+    }
+  });
+
+  const destinations = [...destinationMap.values()]
+    .sort((a, b) => a.localeCompare(b));
+
+  filterContainer.innerHTML = "";
+
+  function addFilter(label, value, isActive = false) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.dataset.filter = value;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+
+    button.addEventListener("click", () => {
+      filterContainer.querySelectorAll("button")
+        .forEach(item => {
+          item.classList.remove("active");
+          item.setAttribute("aria-pressed", "false");
+        });
+
+      button.classList.add("active");
+      button.setAttribute("aria-pressed", "true");
+
+      const packages =
+        window.travellpartnerPackages || [];
+
+      const filteredPackages = value === "All"
+        ? packages
+        : packages.filter(p =>
+            String(p.destination || "")
+              .trim()
+              .toLowerCase() === value.toLowerCase()
+          );
 
       render(filteredPackages);
     });
+
+    filterContainer.appendChild(button);
+  }
+
+  addFilter("All Holidays", "All", true);
+
+  destinations.forEach(destination => {
+    addFilter(destination, destination);
   });
 }
-
 // Load live packages from Cloudflare D1
 async function loadPackages() {
   grid.innerHTML =
@@ -155,15 +202,14 @@ async function loadPackages() {
       throw new Error("Invalid package data.");
     }
 
-    window.travellpartnerPackages = data.packages;
+    
+window.travellpartnerPackages = data.packages;
 
-    // Reset to All holidays when packages load
-    const buttons = document.querySelectorAll("[data-filter]");
-    buttons.forEach(button => {
-      button.classList.toggle("active", button.dataset.filter === "All");
-    });
+// Generate destination filters from live packages
+setupFilters();
 
-    render(data.packages);
+// Display all packages initially
+render(data.packages);
 
   } catch (error) {
     console.error("Package loading error:", error);
@@ -275,7 +321,7 @@ Details: ${enquiry.message || "None"}`;
   }
 });
 
-// Initialise filters and load packages
+// Initialise and load live packages
 window.travellpartnerPackages = [];
-setupFilters();
 loadPackages();
+

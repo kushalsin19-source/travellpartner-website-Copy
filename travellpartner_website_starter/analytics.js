@@ -1,10 +1,10 @@
 // Production only. No customer details are sent in custom events.
 window.tpTrack = function(event) {
- if(location.hostname !== "travellpartner.in") return;
+ if(location.hostname !== "travellpartner.in" || localStorage.getItem("tp_analytics_consent") !== "granted") return;
  window.dataLayer = window.dataLayer || [];
  window.dataLayer.push({event});
 };
-if(location.hostname === "travellpartner.in"){
+if(location.hostname === "travellpartner.in" && localStorage.getItem("tp_analytics_consent") === "granted"){
  window.dataLayer = window.dataLayer || [];
  window.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});
  const script=document.createElement("script");

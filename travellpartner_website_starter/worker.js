@@ -33,7 +33,9 @@ function cors(request, response) {
   const origin = request.headers.get("Origin");
   const headers = new Headers(response.headers);
 
-  if (allowedOrigins.includes(origin)) {
+  const publicPreview = /^https:\/\/[a-z0-9-]+\.travellpartner-website-copy\.pages\.dev$/.test(origin || "") &&
+    ["/api/public/packages", "/api/public/enquiries"].includes(new URL(request.url).pathname);
+  if (allowedOrigins.includes(origin) || publicPreview) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set(
       "Access-Control-Allow-Methods",

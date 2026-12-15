@@ -273,6 +273,7 @@ if (enquiryForm) {
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "Unable to save enquiry.");
       saved = true;
+      window.tpTrack?.("generate_lead");
       const msg = document.createElement("p");
       msg.textContent = "Thank you! Your enquiry has been received" + (result.enquiryId ? " (reference #" + result.enquiryId + ")" : "") + ". Our team can contact you about your holiday. You may also continue on WhatsApp.";
       const link = document.createElement("a");

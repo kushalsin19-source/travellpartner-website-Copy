@@ -34,7 +34,7 @@ function cors(request, response) {
   const headers = new Headers(response.headers);
 
   const publicPreview = /^https:\/\/[a-z0-9-]+\.travellpartner-website-copy\.pages\.dev$/.test(origin || "") &&
-    (["/api/public/packages", "/api/public/enquiries"].includes(new URL(request.url).pathname) || /^\/api\/public\/packages\/\d+\/details$/.test(new URL(request.url).pathname));
+    (["/api/public/packages", "/api/public/enquiries", "/api/public/reviews"].includes(new URL(request.url).pathname) || /^\/api\/public\/packages\/\d+\/details$/.test(new URL(request.url).pathname));
   if (allowedOrigins.includes(origin) || publicPreview) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set(
@@ -229,6 +229,45 @@ export default {
         success: true,
         message: "Travellpartner API is running"
       }));
+    }
+
+
+    // CUSTOMER REVIEWS
+    if (path === "/api/public/reviews" || /^\/api\/admin\/reviews(?:\/\d+)?$/.test(path)) {
+      const reply = (data, status = 200) => cors(request, json(data, status));
+      const publicRoute = path === "/api/public/reviews";
+      const id = Number(path.split("/")[4] || 0);
+      try {
+        if (!publicRoute && !await authenticate(request, env)) return reply({success:false,message:"Unauthorized"},401);
+        if (method === "GET" && !id) {
+          const sql = publicRoute
+            ? "SELECT id,customer_name,destination,rating,review,customer_photo,travel_photos,travel_date,featured FROM customer_reviews WHERE status='active' ORDER BY featured DESC,id DESC LIMIT 100"
+            : "SELECT * FROM customer_reviews ORDER BY id DESC";
+          const rows = await env.DB.prepare(sql).all();
+          return reply({success:true,reviews:(rows.results || []).map(r=>({...r,travel_photos:JSON.parse(r.travel_photos || "[]")}))});
+        }
+        if (publicRoute) return reply({success:false,message:"Method not allowed"},405);
+        if (method === "DELETE" && id) {
+          const result = await env.DB.prepare("DELETE FROM customer_reviews WHERE id=?").bind(id).run();
+          return reply({success:!!result.meta.changes},result.meta.changes?200:404);
+        }
+        if ((method === "POST" && !id) || (method === "PUT" && id)) {
+          const raw = await request.text();
+          if(raw.length>30000) return reply({success:false,message:"Review too large"},413);
+          let b; try { b=JSON.parse(raw); } catch { return reply({success:false,message:"Invalid JSON"},400); }
+          if(!b || typeof b!=="object") return reply({success:false,message:"Invalid review"},400);
+          const name=String(b.customer_name||"").trim(), destination=String(b.destination||"").trim(), review=String(b.review||"").trim();
+          const rating=Number(b.rating), photo=String(b.customer_photo||""), photos=b.travel_photos||[], date=String(b.travel_date||""), status=b.status||"draft", featured=b.featured===true||b.featured===1?1:0;
+          if(!name||name.length>150||!destination||destination.length>150||!review||review.length>5000||!Number.isInteger(rating)||rating<1||rating>5||date.length>40||!["draft","active"].includes(status)||!validImageUrl(photo)||photo.length>2000||!Array.isArray(photos)||photos.length>10||photos.some(v=>typeof v!=="string"||!v||v.length>2000||!validImageUrl(v))) return reply({success:false,message:"Invalid review fields"},400);
+          const values=[name,destination,rating,review,photo,JSON.stringify(photos),date,status,featured];
+          const result=id?await env.DB.prepare("UPDATE customer_reviews SET customer_name=?,destination=?,rating=?,review=?,customer_photo=?,travel_photos=?,travel_date=?,status=?,featured=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(...values,id).run():await env.DB.prepare("INSERT INTO customer_reviews (customer_name,destination,rating,review,customer_photo,travel_photos,travel_date,status,featured) VALUES (?,?,?,?,?,?,?,?,?)").bind(...values).run();
+          return reply({success:!!result.meta.changes,id:id||result.meta.last_row_id},result.meta.changes?(id?200:201):404);
+        }
+        return reply({success:false,message:"Method not allowed"},405);
+      } catch(error) {
+        console.error("Reviews API",error);
+        return reply({success:false,message:"Unable to process reviews"},500);
+      }
     }
 
     // ======================================

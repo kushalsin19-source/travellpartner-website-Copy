@@ -33,6 +33,7 @@ button:disabled{opacity:.5;cursor:wait}
 #preview{display:none;width:100%;max-height:230px;object-fit:cover;margin-top:10px}
 #status{white-space:pre-wrap}
 @media(max-width:600px){body{padding:12px}.panel{padding:16px}}
+.package-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0;padding:16px;background:#f4f6f9;border-radius:8px}.package-filters label{margin:0 0 6px}.package-filters .filter-search{grid-column:1/-1}.package-filters button{align-self:end;margin:0}
 </style>
 </head>
 <body>
@@ -43,7 +44,15 @@ button:disabled{opacity:.5;cursor:wait}
 <p>Manage holiday packages, images, pricing and publishing.</p>
 <button class="secondary" onclick="location.href='dashboard.html'">Back to Dashboard</button>
 <button onclick="loadPackages()">Refresh Packages</button>
-<p id="listStatus" class="status"></p>
+<div class="package-filters" id="packageFilters">
+<div class="filter-search"><label for="filterSearch">Search packages</label><input id="filterSearch" type="search" placeholder="Search title, destination or package ID"></div>
+<div><label for="filterDestination">Destination</label><select id="filterDestination"><option value="">All destinations</option></select></div>
+<div><label for="filterCategory">Category</label><select id="filterCategory"><option value="">All categories</option></select></div>
+<div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option value="active">Active / Published</option><option value="draft">Draft / Unpublished</option></select></div>
+<div><label for="filterSort">Sort by</label><select id="filterSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option><option value="az">Name: A–Z</option></select></div>
+<button type="button" class="secondary" id="resetPackageFilters">Reset filters</button>
+</div>
+<p id="listStatus" class="status" role="status"></p>
 <div id="packageList" class="grid"></div>
 </div>
 
@@ -145,22 +154,46 @@ async function loadPackages(){
   try{
     const result=await api("/api/admin/packages");
     packages=result.packages||[];
+    refreshFilterOptions();
     renderPackages();
-    $("listStatus").textContent=packages.length+" package(s) found.";
   }catch(error){
     $("listStatus").textContent="ERROR: "+error.message;
   }
 }
 
+function refreshFilterOptions(){
+  for(const [id,values,label] of [
+    ["filterDestination",packages.map(p=>p.destination||""),"All destinations"],
+    ["filterCategory",packages.map(p=>p.category||"Uncategorized"),"All categories"]
+  ]){
+    const select=$(id), previous=select.value;
+    select.replaceChildren(new Option(label,""));
+    [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b)).forEach(v=>select.add(new Option(v,v)));
+    select.value=[...select.options].some(o=>o.value===previous)?previous:"";
+  }
+}
 function renderPackages(){
   const list=$("packageList");
+  const q=$("filterSearch").value.trim().toLowerCase();
+  const d=$("filterDestination").value,c=$("filterCategory").value,s=$("filterStatus").value,sort=$("filterSort").value;
+  const visible=packages.filter(p=>
+    (!q||[p.title,p.destination,p.id].some(v=>String(v??"").toLowerCase().includes(q))) &&
+    (!d||p.destination===d) && (!c||(p.category||"Uncategorized")===c) &&
+    (!s||String(p.status||"draft").toLowerCase()===s));
+  const price=p=>Number(p.offer_price||p.price||0);
+  visible.sort((a,b)=>sort==="low"?price(a)-price(b):sort==="high"?price(b)-price(a):sort==="az"?String(a.title||"").localeCompare(String(b.title||"")):sort==="old"?Number(a.id)-Number(b.id):Number(b.id)-Number(a.id));
+  $("listStatus").textContent="Showing "+visible.length+" of "+packages.length+" packages.";
+  if(packages.length&&!visible.length){
+    list.textContent="No matching packages. Try changing or resetting the filters.";
+    return;
+  }
 
   if(!packages.length){
     list.innerHTML="<p>No packages found. Add your first package below.</p>";
     return;
   }
 
-  list.innerHTML=packages.map(p=>{
+  list.innerHTML=visible.map(p=>{
     const active=p.status==="active";
 
     const image=p.image_url
@@ -401,6 +434,13 @@ $("advancedForm").addEventListener("submit",async e=>{
     if(seq===detailRequest)$("detailStatus").textContent="Advanced details saved successfully.";
   }catch(e){if(seq===detailRequest)$("detailStatus").textContent="ERROR: "+e.message;}
   finally{if(seq===detailRequest)$("detailSave").disabled=false;}
+});
+$("filterSearch").addEventListener("input",renderPackages);
+["filterDestination","filterCategory","filterStatus","filterSort"].forEach(id=>$(id).addEventListener("change",renderPackages));
+$("resetPackageFilters").addEventListener("click",()=>{
+  ["filterSearch","filterDestination","filterCategory","filterStatus"].forEach(id=>$(id).value="");
+  $("filterSort").value="new";
+  renderPackages();
 });
 loadPackages();
 </script>

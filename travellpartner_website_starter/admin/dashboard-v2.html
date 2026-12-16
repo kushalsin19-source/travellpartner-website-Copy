@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Travellpartner | Admin Workspace Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px Arial,sans-serif;color:#0b2d5b;background:#f3f6fa}a{color:inherit}button,a{font:inherit}button{cursor:pointer}.layout{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}aside{background:#0b2d5b;color:white;padding:25px 18px}.brand{font-size:19px;font-weight:bold;letter-spacing:1px}.gold{color:#d4af37}.tag{font-size:9px;letter-spacing:2px;margin-top:7px;color:#e6f4ff}nav{margin-top:30px}nav h2{font-size:11px;letter-spacing:1px;color:#b9cde3;margin:24px 10px 8px}nav a,nav .pending{display:block;padding:11px 12px;border-radius:7px;text-decoration:none;margin:3px 0}nav a:hover,nav a[aria-current]{background:#0f9d8e;color:white}.pending{color:#b9cde3;font-size:13px}.pending small{float:right;font-size:10px}header{background:white;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #dce5ee}header button,.button{background:#0b2d5b;color:white;border:0;border-radius:7px;padding:10px 15px;text-decoration:none;display:inline-block}.content{padding:28px;max-width:1350px;margin:auto}h1{font-size:30px;margin:0 0 8px}p{line-height:1.6;color:#52677c}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:15px;margin:24px 0}.card,.panel{background:white;border:1px solid #dce5ee;border-radius:12px;padding:20px}.card strong{display:block;font-size:32px;margin-top:12px;color:#087c70}.card a{display:block;font-size:12px;margin-top:12px}.panel{margin-bottom:18px}.panel h2{margin:0 0 12px;font-size:19px}.actions{display:flex;flex-wrap:wrap;gap:10px}.preview{display:inline-block;background:#e6f4ff;padding:5px 9px;border-radius:5px;font-size:12px}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}#menu{display:none}#message{font-size:14px}button:focus-visible,a:focus-visible{outline:3px solid #d4af37;outline-offset:3px}@media(max-width:760px){.layout{display:block}aside{display:none}aside.open{display:block}#menu{display:inline-block}header{padding:14px}.content{padding:18px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}}
+</style></head><body>
+<div class="layout"><aside id="sidebar"><div class="brand">TRAVELL<span class="gold">PARTNER</span></div><div class="tag">EXPLORE · EXPERIENCE · ENJOY</div><nav aria-label="Workspace"><h2>WORKSPACE</h2><a href="dashboard-v2.html" aria-current="page">Overview</a><a href="enquiries.html">Customer enquiries</a><span class="pending">Leads / CRM <small>Planned</small></span><span class="pending">Follow-ups <small>Planned</small></span><h2>WEBSITE MANAGEMENT</h2><a href="packages.html">Holiday packages</a><a href="destinations.html">Destinations</a><a href="reviews.html">Customer reviews</a><h2>BUSINESS OPERATIONS</h2><span class="pending">Quotations <small>Planned</small></span><span class="pending">Bookings <small>Planned</small></span><span class="pending">Accounts <small>Planned</small></span><span class="pending">Suppliers <small>Planned</small></span><span class="pending">Reports <small>Planned</small></span><span class="pending">Manage users <small>Planned</small></span><h2>LEGACY</h2><a href="dashboard.html">Original dashboard</a></nav></aside>
+<div><header><div><button id="menu" aria-expanded="false" aria-controls="sidebar">Menu</button> <b>Admin workspace</b> <span class="preview">Preview</span></div><button id="logout">Logout</button></header>
+<main class="content"><div class="bar"><div><h1>Business overview</h1><p>Manage your website and travel business from one workspace.</p></div><button class="button" id="refresh">Refresh data</button></div><p id="message" role="status">Checking admin session...</p>
+<section class="cards" id="metrics" hidden aria-label="Live business metrics">
+<div class="card">Holiday packages<strong id="packages">—</strong><a href="packages.html">Manage packages</a></div>
+<div class="card">Published packages<strong id="active">—</strong><a href="packages.html">View packages</a></div>
+<div class="card">Draft packages<strong id="draft">—</strong><a href="packages.html">Review packages</a></div>
+<div class="card">Destinations<strong id="destinations">—</strong><a href="destinations.html">Manage destinations</a></div>
+<div class="card">Customer enquiries<strong id="enquiries">—</strong><a href="enquiries.html">View enquiries</a></div>
+</section><section class="panel"><h2>Quick actions</h2><div class="actions"><a class="button" href="packages.html">Manage packages</a><a class="button" href="enquiries.html">View enquiries</a><a class="button" href="destinations.html">Manage destinations</a><a class="button" href="reviews.html">Manage reviews</a></div></section><section class="panel"><h2>Workspace development</h2><p>This preview uses your existing admin account and live website records. Individual user accounts, role permissions, CRM, bookings and finance are not yet available. The original dashboard remains available.</p></section></main></div></div>
+<script>
+const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
+const token=sessionStorage.getItem("travellpartner_admin_token");
+const $=id=>document.getElementById(id);
+function logout(){sessionStorage.removeItem("travellpartner_admin_token");location.replace("index.html")}
+$("logout").addEventListener("click",logout);
+$("menu").addEventListener("click",()=>{$("menu").setAttribute("aria-expanded",String($("sidebar").classList.toggle("open")))});
+async function load(){
+ if(!token){logout();return}
+ $("refresh").disabled=true;$("message").textContent="Checking admin session and loading live records...";$("metrics").hidden=true;
+ try{
+ const headers={Authorization:"Bearer "+token};
+ const auth=await fetch(API+"/api/auth/me",{headers});
+ if(auth.status===401||auth.status===403){logout();return}
+ if(!auth.ok)throw Error("Session verification unavailable");
+ const user=await auth.json();if(!user.authenticated){logout();return}
+ const results=await Promise.allSettled(["packages","destinations","enquiries"].map(async key=>{const res=await fetch(API+"/api/admin/"+key,{headers});if(!res.ok)throw Error(key);const data=await res.json();if(!Array.isArray(data[key]))throw Error(key);return data[key]}));
+ const keys=["packages","destinations","enquiries"];
+ results.forEach((r,i)=>{$(keys[i]).textContent=r.status==="fulfilled"?r.value.length:"—"});
+ const p=results[0];$("active").textContent=p.status==="fulfilled"?p.value.filter(x=>x.status==="active").length:"—";$("draft").textContent=p.status==="fulfilled"?p.value.filter(x=>!x.status||x.status==="draft").length:"—";
+ $("metrics").hidden=false;$("message").textContent=results.every(r=>r.status==="fulfilled")?"Live records loaded successfully.":"Some records could not be loaded. Please retry.";
+ }catch(e){$("message").textContent="Unable to verify session or load records. Please retry."}finally{$("refresh").disabled=false}
+}
+$("refresh").addEventListener("click",load);load();
+</script><style>[hidden]{display:none!important}</style></body></html>

@@ -296,7 +296,7 @@ if (enquiryForm) {
   const submit = enquiryForm.querySelector('button[type="submit"]');
   const note = enquiryForm.querySelector(".formnote");
   if (submit) submit.textContent = "Submit my enquiry";
-  if (note) note.textContent = "By submitting, you agree that Travellpartner may contact you about this trip by phone or WhatsApp. Continuing to WhatsApp is optional.";
+  if (note) note.textContent = "By submitting, you agree that Travellpartner may contact you about this trip by phone or WhatsApp. You can also use our website travel assistant.";
   const confirmation = document.createElement("div");
   confirmation.setAttribute("role","status");
   confirmation.style.cssText = "margin-top:16px;line-height:1.6";
@@ -321,11 +321,11 @@ if (enquiryForm) {
       saved = true;
       window.tpTrack?.("generate_lead");
       const msg = document.createElement("p");
-      msg.textContent = "Thank you! Your enquiry has been received" + (result.enquiryId ? " (reference #" + result.enquiryId + ")" : "") + ". Our team can contact you about your holiday. You may also continue on WhatsApp.";
+      msg.textContent = "Thank you! Your enquiry has been received" + (result.enquiryId ? " (reference #" + result.enquiryId + ")" : "") + ". Our team can contact you about your holiday. You may also continue in our website travel chat.";
       const link = document.createElement("a");
       link.className = "button darkbutton";
       link.style.width = "100%";
-      link.textContent = "Continue on WhatsApp (optional) ↗";
+      link.textContent = "Continue in travel chat (optional) ↗";
       const message = ["Hello Travellpartner! I'd like to enquire about a holiday.", "Enquiry reference: " + (result.enquiryId || ""), "Name: " + enquiry.name, "Phone: " + enquiry.phone, "Destination: " + (enquiry.destination || "Not decided"), "Travel month: " + (enquiry.month || "Flexible"), "Travellers: " + enquiry.travellers, "Details: " + enquiry.message].join("\n");
       link.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(message);
       link.target = "_blank"; link.rel = "noopener noreferrer";

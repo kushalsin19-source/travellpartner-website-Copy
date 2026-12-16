@@ -13,7 +13,35 @@ function esc(value) {
     "'": "&#39;"
   }[c]));
 }
+function hotelCategory(p) {
+  const title = String(p.title || "");
+  const description = String(p.description || "");
 
+  const match =
+    title.match(/\b(Budget|Economy|Premium|Luxury)\b/i) ||
+    description.match(/\b(Budget|Economy|Premium|Luxury)\s+rate\b/i);
+
+  return match
+    ? match[1].toUpperCase()
+    : "HOLIDAY PACKAGE";
+}
+
+function sellingPrice(p) {
+  const price = Number(p.price);
+  const offer = Number(p.offer_price);
+
+  if (p.price == null || p.price === "" ||
+      !Number.isFinite(price) || price <= 0) {
+    return Infinity;
+  }
+
+  if (Number.isFinite(offer) &&
+      offer > 0 && offer < price) {
+    return offer;
+  }
+
+  return price;
+}
 function formatPrice(value) {
   if (value === null || value === undefined || value === "") return "Price on request";
   const amount = Number(value);

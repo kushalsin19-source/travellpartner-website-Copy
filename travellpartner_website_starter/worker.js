@@ -1,7 +1,9 @@
 
 const allowedOrigins = [
   "https://admin.travellpartner.in",
-  "https://travellpartner-website-copy.pages.dev"
+  "https://travellpartner-website-copy.pages.dev",
+  "https://travellpartner.in",
+  "https://www.travellpartner.in"
 ];
 
 const allowedCategories = [// PUBLIC - ACTIVE DESTINATIONS

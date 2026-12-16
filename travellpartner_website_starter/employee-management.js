@@ -11,8 +11,8 @@ function profile(input){
  if(!name||name.length>120||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||mobile.length>40)throw new Error("Invalid employee profile");
  return {name,email,mobile};
 }
-export async function createEmployee(db,actor,input){
- guard(actor);const p=profile(input);const h=await hashEmployeePassword(input.password);
+export async function createEmployee(db,actor,input,pepper){
+ guard(actor);const p=profile(input);const h=await hashEmployeePassword(input.password,pepper);
  const [result]=await db.batch([db.prepare("INSERT INTO employee_accounts(name,email,mobile,password_hash,password_salt,password_iterations,active,must_change_password) VALUES(?,?,?,?,?,?,0,1)").bind(p.name,p.email,p.mobile,h.password_hash,h.password_salt,h.password_iterations),db.prepare("INSERT INTO employee_audit_log(employee_id,actor_role,action,resource_type,resource_id) SELECT id,'super_admin','account.create','employee',CAST(id AS TEXT) FROM employee_accounts WHERE email=?").bind(p.email)]);
  return {id:result.meta.last_row_id,active:false};
 }

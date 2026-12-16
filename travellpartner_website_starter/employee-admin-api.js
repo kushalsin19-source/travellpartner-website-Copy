@@ -24,11 +24,11 @@ export async function employeeAdminApi(request,env,authenticate){
  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16384){await reader.cancel();return reply({success:false,message:"Body too large"},413);}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();
  let body;try{body=JSON.parse(raw);}catch{return reply({success:false,message:"Invalid JSON"},400);}
  if(!body||typeof body!=="object"||Array.isArray(body))return reply({success:false,message:"Invalid body"},400);
- if(id===null)return reply({success:true,employee:await createEmployee(env.DB,actor,body)},201);
+ if(id===null)return reply({success:true,employee:await createEmployee(env.DB,actor,body,env.EMPLOYEE_PASSWORD_PEPPER)},201);
  if(!await env.DB.prepare("SELECT id FROM employee_accounts WHERE id=?").bind(id).first())return reply({success:false,message:"Employee not found"},404);
  if(action==="permissions")await replaceEmployeePermissions(env.DB,actor,id,body.permissions);
  else if(action==="status")await setEmployeeActive(env.DB,actor,id,body.active);
- else if(action==="reset-password")await resetEmployeePassword(env.DB,actor,id,body.password);
+ else if(action==="reset-password")await resetEmployeePassword(env.DB,actor,id,body.password,env.EMPLOYEE_PASSWORD_PEPPER);
  else await updateEmployee(env.DB,actor,id,body);
  return reply({success:true});
  }catch{return reply({success:false,message:"Unable to process employee request"},400);}

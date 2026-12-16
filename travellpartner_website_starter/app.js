@@ -24,6 +24,50 @@ function formatPrice(value) {
   }).format(amount);
 }
 
+
+// Use a numeric night count rather than a text comparison; unknown durations go last.
+function packageNights(duration) {
+  const text = String(duration || "");
+  const nights = text.match(/(\d+)\s*n(?:ights?)?(?=\W|\d|$)/i);
+  if (nights) return Number(nights[1]);
+  const days = text.match(/(\d+)\s*d(?:ays?)?(?=\W|\d|$)/i);
+  return days ? Math.max(0, Number(days[1]) - 1) : null;
+}
+
+function comparePackageDuration(a, b, longestFirst = false) {
+  const an = packageNights(a.duration), bn = packageNights(b.duration);
+  if (an === null || bn === null) {
+    if (an === bn) return String(a.title || "").localeCompare(String(b.title || ""));
+    return an === null ? 1 : -1;
+  }
+  return (longestFirst ? bn - an : an - bn)
+    || String(a.title || "").localeCompare(String(b.title || ""));
+}
+
+// Add short stays to both existing duration filters and expose a sort choice.
+function setupDurationControls() {
+  const durationFilter = document.getElementById("tp-duration");
+  const searchDuration = document.querySelector('.tp-search select[name="duration"]');
+  for (const select of [durationFilter, searchDuration]) {
+    if (!select || [...select.options].some(option => option.value === "0-1")) continue;
+    const option = new Option("0–1 nights", "0-1");
+    select.add(option, select.options[1] || null);
+  }
+  if (!durationFilter || document.getElementById("tp-sort")) return;
+  const label = document.createElement("label");
+  label.textContent = "Sort by";
+  const sort = document.createElement("select");
+  sort.id = "tp-sort";
+  sort.add(new Option("Shortest duration first", "shortest"));
+  sort.add(new Option("Longest duration first", "longest"));
+  label.append(sort);
+  durationFilter.closest("aside")?.append(label);
+  sort.addEventListener("change", () => {
+    if (window.tpApplyFilters) window.tpApplyFilters();
+  });
+}
+setupDurationControls();
+
 // Render packages on the homepage
 function render(packages) {
   if (!packages.length) {
@@ -35,7 +79,9 @@ function render(packages) {
     return;
   }
 
-  grid.innerHTML = packages.map(p => {
+  const longestFirst = document.getElementById('tp-sort')?.value === 'longest';
+  const ordered = [...packages].sort((a, b) => comparePackageDuration(a, b, longestFirst));
+  grid.innerHTML = ordered.map(p => {
     const price = p.price == null || p.price === "" ? NaN : Number(p.price);
 
     const offerPrice =

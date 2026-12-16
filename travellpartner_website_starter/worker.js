@@ -35,7 +35,9 @@ function cors(request, response) {
 
   const publicPreview = /^https:\/\/[a-z0-9-]+\.travellpartner-website-copy\.pages\.dev$/.test(origin || "") &&
     (["/api/public/packages", "/api/public/enquiries", "/api/public/reviews"].includes(new URL(request.url).pathname) || /^\/api\/public\/packages\/\d+\/details$/.test(new URL(request.url).pathname));
-  if (allowedOrigins.includes(origin) || publicPreview) {
+  const publicWebsite = ["https://travellpartner.in", "https://www.travellpartner.in"].includes(origin) &&
+    (["/api/public/packages", "/api/public/enquiries", "/api/public/reviews", "/api/public/destinations"].includes(new URL(request.url).pathname) || /^\/api\/public\/packages\/\d+\/details$/.test(new URL(request.url).pathname));
+  if (allowedOrigins.includes(origin) || publicPreview || publicWebsite) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set(
       "Access-Control-Allow-Methods",

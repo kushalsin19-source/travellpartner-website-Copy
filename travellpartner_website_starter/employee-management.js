@@ -13,12 +13,12 @@ function profile(input){
 }
 export async function createEmployee(db,actor,input){
  guard(actor);const p=profile(input);const h=await hashEmployeePassword(input.password);
- const result=await db.prepare("INSERT INTO employee_accounts(name,email,mobile,password_hash,password_salt,password_iterations,active,must_change_password) VALUES(?,?,?,?,?,?,0,1)").bind(p.name,p.email,p.mobile,h.password_hash,h.password_salt,h.password_iterations).run();
+ const [result]=await db.batch([db.prepare("INSERT INTO employee_accounts(name,email,mobile,password_hash,password_salt,password_iterations,active,must_change_password) VALUES(?,?,?,?,?,?,0,1)").bind(p.name,p.email,p.mobile,h.password_hash,h.password_salt,h.password_iterations),db.prepare("INSERT INTO employee_audit_log(employee_id,actor_role,action,resource_type,resource_id) SELECT id,'super_admin','account.create','employee',CAST(id AS TEXT) FROM employee_accounts WHERE email=?").bind(p.email)]);
  return {id:result.meta.last_row_id,active:false};
 }
 export async function updateEmployee(db,actor,id,input){
  guard(actor);employeeId(id);const p=profile(input);
- return db.prepare("UPDATE employee_accounts SET name=?,email=?,mobile=?,session_version=session_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(p.name,p.email,p.mobile,id).run();
+ return db.batch([db.prepare("UPDATE employee_accounts SET name=?,email=?,mobile=?,session_version=session_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(p.name,p.email,p.mobile,id),db.prepare("INSERT INTO employee_audit_log(employee_id,actor_role,action,resource_type,resource_id) SELECT id,'super_admin','account.update','employee',CAST(id AS TEXT) FROM employee_accounts WHERE id=?").bind(id)]);
 }
 export const PERMISSIONS=Object.freeze(["leads.view_assigned","leads.create","leads.edit_assigned","followups.manage_assigned","packages.view","packages.edit","destinations.view","quotations.manage_assigned","bookings.manage_assigned","supplier_rates.view","payments.record_assigned","performance.view_own"]);
 export async function replaceEmployeePermissions(db,actor,id,permissions){

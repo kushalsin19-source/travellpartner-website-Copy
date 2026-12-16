@@ -1,3 +1,4 @@
+import {hashEmployeePassword,verifyEmployeePassword} from "./employee-password.js";
 
 const allowedOrigins = [
   "https://admin.travellpartner.in",
@@ -227,6 +228,23 @@ export default {
     // ======================================
     // HEALTH CHECK
     // ======================================
+
+    // Temporary admin-only employee runtime diagnostic.
+    if (path === "/api/admin/employee-runtime-check") {
+      const reply = (data,status=200) => cors(request,json(data,status,{"Cache-Control":"no-store"}));
+      if(method!=="POST") return reply({success:false},405);
+      if(!env.SESSION_SECRET || !await authenticate(request,env)) return reply({success:false},401);
+      try {
+        const secrets=[env.EMPLOYEE_PASSWORD_PEPPER,env.EMPLOYEE_SESSION_SECRET,env.EMPLOYEE_RATE_SECRET];
+        if(secrets.some(s=>typeof s!=="string"||!/^[a-fA-F0-9]{64}$/.test(s))||new Set([...secrets,env.SESSION_SECRET]).size!==4) return reply({success:false,stage:"configuration"},503);
+        const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('employee_accounts','employee_permissions','employee_audit_log','employee_login_limits')").all();
+        if(tables.results?.length!==4) return reply({success:false,stage:"database"},503);
+        const password="runtime-test-only-"+crypto.randomUUID();
+        const record=await hashEmployeePassword(password,env.EMPLOYEE_PASSWORD_PEPPER);
+        if(!await verifyEmployeePassword(password,record,env.EMPLOYEE_PASSWORD_PEPPER)) return reply({success:false,stage:"password"},503);
+        return reply({success:true,database:true,password:true,configuration:true});
+      } catch {return reply({success:false,stage:"runtime"},503);}
+    }
 
     if (path === "/api/health") {
       return cors(request, json({

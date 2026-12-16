@@ -7,12 +7,14 @@ import {hasEmployeePermission,validateEmployeeClaims} from "./employee-auth.js";
 import {authorizeEmployeeRequest,requireAssignedPermission} from "./employee-authorization.js";
 import {employeeAdminApi} from "./employee-admin-api.js";
 test("password hashing, unique salts and verification",async()=>{
- const p="test-only-password-123";
- const a=await hashEmployeePassword(p),b=await hashEmployeePassword(p);
+ const p="test-only-password-123",pepper="ab".repeat(32);
+ const a=await hashEmployeePassword(p,pepper),b=await hashEmployeePassword(p,pepper);
  assert.notEqual(a.password_salt,b.password_salt);
- assert.equal(await verifyEmployeePassword(p,a),true);
- assert.equal(await verifyEmployeePassword("wrong-password",a),false);
- await assert.rejects(hashEmployeePassword("short"));
+ assert.equal(await verifyEmployeePassword(p,a,"cd".repeat(32)),false);
+ await assert.rejects(hashEmployeePassword(p));
+ assert.equal(await verifyEmployeePassword(p,a,pepper),true);
+ assert.equal(await verifyEmployeePassword("wrong-password",a,pepper),false);
+ await assert.rejects(hashEmployeePassword("short",pepper));
 });
 test("employee authorization denies unlisted routes and foreign records",()=>{
  const identity={role:"employee",id:1,must_change_password:false,permissions:["leads.view_assigned"]};

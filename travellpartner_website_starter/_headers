@@ -4,3 +4,24 @@ https://:preview.:project.pages.dev/*
   X-Robots-Tag: noindex
 /admin/*
   X-Robots-Tag: noindex, nofollow
+
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/holidays
+  Cache-Control: no-cache, must-revalidate
+/holidays.html
+  Cache-Control: no-cache, must-revalidate
+/package
+  Cache-Control: no-cache, must-revalidate
+/package.html
+  Cache-Control: no-cache, must-revalidate
+/destination
+  Cache-Control: no-cache, must-revalidate
+/destination.html
+  Cache-Control: no-cache, must-revalidate
+/destinations
+  Cache-Control: no-cache, must-revalidate
+/destinations.html
+  Cache-Control: no-cache, must-revalidate

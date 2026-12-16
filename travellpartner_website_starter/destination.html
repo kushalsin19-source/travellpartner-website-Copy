@@ -45,7 +45,7 @@ Thoughtfully planned holidays. Personal travel assistance.
 <a href="holidays.html">Holiday packages</a>
 <a href="index.html#why">Why us</a>
 <a href="index.html#about">About</a>
-<a class="tp-quote" href="https://wa.me/919899278644">Free quote</a><a class="navbutton" href="index.html#contact" data-plan>Plan my trip</a>
+<a class="tp-quote" href="#contact" data-travel-chat>Free quote</a><a class="navbutton" href="index.html#contact" data-plan>Plan my trip</a>
 </nav>
 </header>
 
@@ -73,8 +73,8 @@ Thoughtfully planned holidays. Personal travel assistance.
 <div class="contact-details">
 <small>EMAIL</small>
 <a href="mailto:sales.travellpartner.com@gmail.com">sales.travellpartner.com@gmail.com</a>
-<small>WHATSAPP</small>
-<a href="https://wa.me/919899278644" target="_blank" rel="noopener">+91 98992 78644</a>
+<small>TRAVEL CHAT</small>
+<a href="#contact" data-travel-chat>Chat with our travel assistant</a>
 </div>
 </div>
 
@@ -144,9 +144,7 @@ Thoughtfully planned holidays. Personal travel assistance.
       <div class="pf-gold-swoosh"></div>
 
       <a class="pf-whatsapp"
-         href="https://wa.me/919899278644"
-         target="_blank"
-         rel="noopener">
+         href="#contact" data-travel-chat>
         <span>☏</span>
         Chat with us
         <span>›</span>
@@ -278,8 +276,8 @@ document.getElementById("year").textContent =
 </script>
 
 <script src="destination.js?v=editorial1"></script><script>if(typeof selectedDestination!=="undefined"&&selectedDestination){const d=selectedDestination;const photo=document.getElementById("destinationEditorialPhoto");photo.alt="Travel scenery in "+d.name;photo.onerror=()=>{photo.onerror=null;photo.src=d.image};photo.src=destinationKey==="northeast"?d.image:d.image.replace("photo-01.webp","photo-02.webp");document.getElementById("destinationStory").textContent=destinationKey==="dubai"?"Spend your mornings exploring architectural icons, afternoons discovering waterfront neighbourhoods and evenings enjoying desert sunsets or dinner by the marina. From family attractions to romantic resort stays, Dubai combines adventure, shopping, culture and relaxation. We tailor your itinerary around your pace, preferred hotel and interests.":"Discover "+d.name+" through a personalised itinerary combining "+d.highlights.join(", ")+". Our team can help balance sightseeing, comfortable accommodation and time to unwind.";}</script>
-<script src="app.js?v=travel-chat-20261216"></script>
+<script src="app-assistant.js"></script>
 
-<a class="tp-float" href="https://wa.me/919899278644" aria-label="Chat on WhatsApp">WhatsApp ↗</a><script src="lead-upgrade-chat.js?v=1"></script></body>
+<a class="tp-float" href="#contact" data-travel-chat aria-label="Open travel assistant">Travel assistant ↗</a><script src="lead-upgrade-assistant.js"></script></body>
 </html>
 

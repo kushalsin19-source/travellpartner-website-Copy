@@ -12,7 +12,7 @@ export async function employeeLoginApi(request,env,sign){
  let b;try{b=JSON.parse(raw);}catch{return reply({success:false},400);}
  if(typeof b?.email!=="string"||b.email.length>254||typeof b.password!=="string"||new TextEncoder().encode(b.password).length>1024)return reply({success:false,message:"Invalid credentials"},400);
  if(!await reserveEmployeeLogin(env.DB,b.email,request.headers.get("CF-Connecting-IP"),env.EMPLOYEE_RATE_SECRET))return reply({success:false,message:"Too many attempts. Try again later."},429);
- const claims=await verifyEmployeeCredentials(env.DB,b.email,b.password);
+ const claims=await verifyEmployeeCredentials(env.DB,b.email,b.password,env.EMPLOYEE_PASSWORD_PEPPER);
  if(!claims)return reply({success:false,message:"Invalid credentials"},401);
  const now=Math.floor(Date.now()/1000);
  const token=await sign({...claims,iat:now,exp:now+3600},env.EMPLOYEE_SESSION_SECRET);

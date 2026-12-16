@@ -20,6 +20,6 @@ export async function employeeSessionApi(request,env,verify){
  const b=JSON.parse(raw);
  if(typeof b?.currentPassword!=="string"||typeof b.newPassword!=="string")return reply({success:false},400);
  if(!await reserveEmployeeLogin(env.DB,identity.email,request.headers.get("CF-Connecting-IP"),env.EMPLOYEE_RATE_SECRET))return reply({success:false,message:"Try again later"},429);
- return reply(await changeOwnEmployeePassword(env.DB,identity,b.currentPassword,b.newPassword));
+ return reply(await changeOwnEmployeePassword(env.DB,identity,b.currentPassword,b.newPassword,env.EMPLOYEE_PASSWORD_PEPPER));
  }catch{return reply({success:false,message:"Unable to process request"},400);}
 }

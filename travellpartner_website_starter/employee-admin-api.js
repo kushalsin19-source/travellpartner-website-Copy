@@ -12,6 +12,12 @@ export async function employeeAdminApi(request,env,authenticate){
  if(id!==null&&(!Number.isSafeInteger(id)||id<1))return reply({success:false,message:"Invalid ID"},400);
  try{
  if(method==="GET"&&id===null)return reply({success:true,employees:await listEmployees(env.DB,actor)});
+ if(method==="GET"&&id!==null&&action==="permissions"){
+ const employee=await env.DB.prepare("SELECT id FROM employee_accounts WHERE id=?").bind(id).first();
+ if(!employee)return reply({success:false,message:"Employee not found"},404);
+ const rows=await env.DB.prepare("SELECT permission FROM employee_permissions WHERE employee_id=? ORDER BY permission").bind(id).all();
+ return reply({success:true,permissions:(rows.results||[]).map(row=>row.permission)});
+ }
  if(!((method==="POST"&&id===null)||(method==="PUT"&&id!==null)))return reply({success:false,message:"Method not allowed"},405);
  const reader=request.body?.getReader();if(!reader)return reply({success:false,message:"Missing body"},400);
  let size=0;const decoder=new TextDecoder();let raw="";

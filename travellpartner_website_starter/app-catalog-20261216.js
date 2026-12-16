@@ -58,8 +58,11 @@ function setupDurationControls() {
   label.textContent = "Sort by";
   const sort = document.createElement("select");
   sort.id = "tp-sort";
-  sort.add(new Option("Shortest duration first", "shortest"));
-  sort.add(new Option("Longest duration first", "longest"));
+  sort.add(new Option("Price: Low to high", "price-asc"));
+sort.add(new Option("Price: High to low", "price-desc"));
+sort.add(new Option("Shortest duration first", "shortest"));
+sort.add(new Option("Longest duration first", "longest"));
+sort.value = "price-asc";
   label.append(sort);
   durationFilter.closest("aside")?.append(label);
   sort.addEventListener("change", () => {
@@ -79,8 +82,23 @@ function render(packages) {
     return;
   }
 
-  const longestFirst = document.getElementById('tp-sort')?.value === 'longest';
-  const ordered = [...packages].sort((a, b) => comparePackageDuration(a, b, longestFirst));
+  const sortMode =
+  document.getElementById("tp-sort")?.value || "price-asc";
+
+const ordered = [...packages].sort((a, b) => {
+  if (sortMode === "shortest" || sortMode === "longest") {
+    return comparePackageDuration(a, b, sortMode === "longest");
+  }
+
+  const ap = sellingPrice(a);
+  const bp = sellingPrice(b);
+
+  if (ap === bp) return String(a.title).localeCompare(String(b.title));
+  if (!Number.isFinite(ap)) return 1;
+  if (!Number.isFinite(bp)) return -1;
+
+  return sortMode === "price-desc" ? bp - ap : ap - bp;
+});
   grid.innerHTML = ordered.map(p => {
     const price = p.price == null || p.price === "" ? NaN : Number(p.price);
 
@@ -118,7 +136,7 @@ function render(packages) {
       <article class="card">
         <div class="card-image">
           ${image}
-          <span class="category">${esc(p.category || "HOLIDAY PACKAGE")}</span>
+          <span class="category ${hotelCategory(p).toLowerCase().replaceAll(" ", "-")}">${esc(hotelCategory(p))}</span>
         </div>
 
         <div class="card-body">

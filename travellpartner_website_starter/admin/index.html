@@ -103,7 +103,7 @@
 
         sessionStorage.setItem("travellpartner_admin_token", result.token);
         const next = new URLSearchParams(window.location.search).get("next");
-        window.location.href = next === "dashboard-v2" ? "dashboard-v2.html" : "dashboard.html";
+        window.location.href = next === "legacy" ? "dashboard.html" : "dashboard-v2.html";
       } catch (error) {
         message.textContent = error.message || "Unable to connect. Please try again.";
       } finally {

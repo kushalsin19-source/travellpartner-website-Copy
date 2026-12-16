@@ -17,24 +17,24 @@
 const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
 const token=sessionStorage.getItem("travellpartner_admin_token");
 const $=id=>document.getElementById(id);
-function logout(){sessionStorage.removeItem("travellpartner_admin_token");location.replace("index.html")}
+function logout(){sessionStorage.removeItem("travellpartner_admin_token");location.replace("index.html?next=dashboard-v2")}
 $("logout").addEventListener("click",logout);
 $("menu").addEventListener("click",()=>{$("menu").setAttribute("aria-expanded",String($("sidebar").classList.toggle("open")))});
 async function load(){
- if(!token){logout();return}
+ if(!token){$("message").textContent="No login session found in this tab. Sign in to the new workspace."; $("message").insertAdjacentHTML("beforeend", ' <a href="index.html?next=dashboard-v2">Sign in</a>');return}
  $("refresh").disabled=true;$("message").textContent="Checking admin session and loading live records...";$("metrics").hidden=true;
  try{
  const headers={Authorization:"Bearer "+token};
  const auth=await fetch(API+"/api/auth/me",{headers});
- if(auth.status===401||auth.status===403){logout();return}
+ if(auth.status===401||auth.status===403){throw Error("Session rejected by API (HTTP "+auth.status+"). Please sign in again.")}
  if(!auth.ok)throw Error("Session verification unavailable");
- const user=await auth.json();if(!user.authenticated){logout();return}
+ const user=await auth.json();if(!user.authenticated){throw Error("API did not confirm authentication.")}
  const results=await Promise.allSettled(["packages","destinations","enquiries"].map(async key=>{const res=await fetch(API+"/api/admin/"+key,{headers});if(!res.ok)throw Error(key);const data=await res.json();if(!Array.isArray(data[key]))throw Error(key);return data[key]}));
  const keys=["packages","destinations","enquiries"];
  results.forEach((r,i)=>{$(keys[i]).textContent=r.status==="fulfilled"?r.value.length:"—"});
  const p=results[0];$("active").textContent=p.status==="fulfilled"?p.value.filter(x=>x.status==="active").length:"—";$("draft").textContent=p.status==="fulfilled"?p.value.filter(x=>!x.status||x.status==="draft").length:"—";
  $("metrics").hidden=false;$("message").textContent=results.every(r=>r.status==="fulfilled")?"Live records loaded successfully.":"Some records could not be loaded. Please retry.";
- }catch(e){$("message").textContent="Unable to verify session or load records. Please retry."}finally{$("refresh").disabled=false}
+ }catch(e){$("message").textContent="Unable to verify session or load records: "+e.message; $("message").insertAdjacentHTML("beforeend", ' <a href="index.html?next=dashboard-v2">Sign in again</a>')}finally{$("refresh").disabled=false}
 }
 $("refresh").addEventListener("click",load);load();
 </script><style>[hidden]{display:none!important}</style></body></html>

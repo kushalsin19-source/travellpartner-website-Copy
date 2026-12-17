@@ -51,6 +51,16 @@ export async function crmActivitiesApi(request,env,identity){
  const row=await db.prepare("INSERT INTO crm_followups(lead_id,employee_id,due_at,notes) SELECT id,assigned_employee_id,?,? FROM crm_leads WHERE "+guard+" RETURNING id").bind(due,b.notes?.trim()||null,...args).first();
  return row?reply({success:true,id:row.id},201):reply({success:false},404);
  }
+ if(b.action==="reschedule"){
+ if(typeof b.due_at!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(b.due_at)||!Number.isFinite(Date.parse(b.due_at))||Date.parse(b.due_at)<=Date.now()||typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>1000)return reply({success:false,message:"Provide a future date and a rescheduling reason"},400);
+ const due=new Date(b.due_at).toISOString();
+ const old=await db.prepare("SELECT due_at FROM crm_followups WHERE id=? AND lead_id=? AND status='pending' AND EXISTS(SELECT 1 FROM crm_leads WHERE "+guard+")").bind(item,id,...args).first();
+ if(!old)return reply({success:false,message:"Pending follow-up not found"},409);
+ const condition="id=? AND lead_id=? AND status='pending' AND due_at=? AND EXISTS(SELECT 1 FROM crm_leads WHERE "+guard+")";
+ const params=[item,id,old.due_at,...args];
+ const results=await db.batch([db.prepare("INSERT INTO crm_lead_activities(lead_id,actor,activity_type,notes) SELECT lead_id,?,'note',? FROM crm_followups WHERE "+condition).bind(actor,"Follow-up #"+item+" rescheduled from "+old.due_at+" to "+due+". Reason: "+b.reason.trim(),...params),db.prepare("UPDATE crm_followups SET due_at=? WHERE "+condition).bind(due,...params)]);
+ return results[1].meta.changes===1?reply({success:true}):reply({success:false,message:"Follow-up changed; refresh and retry"},409);
+ }
  if(!["completed","cancelled"].includes(b.status))return reply({success:false},400);
  const r=await db.prepare("UPDATE crm_followups SET status=?,completed_at=CASE WHEN ?='completed' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=? AND lead_id=? AND status='pending' AND EXISTS(SELECT 1 FROM crm_leads WHERE "+guard+")").bind(b.status,b.status,item,id,...args).run();
  return r.meta.changes===1?reply({success:true}):reply({success:false,message:"Follow-up unavailable or already closed"},409);

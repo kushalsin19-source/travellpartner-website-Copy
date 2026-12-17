@@ -45,7 +45,7 @@ async function quotationVersions(request,env,identity){
  }
  if(request.method!=="POST")return reply({success:false},405);
  const reader=request.body?.getReader();if(!reader)return reply({success:false},400);let raw="",size=0;const decoder=new TextDecoder();
- while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>750000){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
  let b,snapshot,total,reason,base;
  try{
  b=JSON.parse(raw);base=b.base_version;if(!Number.isSafeInteger(base)||base<0||base>=2147483647)throw Error("Invalid base version");

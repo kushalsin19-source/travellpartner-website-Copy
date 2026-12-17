@@ -27,6 +27,13 @@ export async function crmLeadsApi(request,env,identity){
  if(!b.customer_name?.trim()||(!b.phone?.trim()&&!b.email?.trim()))return reply({success:false,message:"Name and contact required"},400);
  if(b.travellers!=null&&(!Number.isSafeInteger(b.travellers)||b.travellers<1||b.travellers>10000))return reply({success:false},400);
  const source=b.source||"manual";if(!["manual","phone","whatsapp","referral","offline","email"].includes(source))return reply({success:false},400);
+ if(b.confirm_repeat!==true){
+ const normalize=v=>{const n=String(v??"").replace(/\D/g,"");return n.length===12&&n.startsWith("91")?n.slice(2):n.length===11&&n.startsWith("0")?n.slice(1):n};
+ const phone=normalize(b.phone),email=String(b.email??"").trim().toLowerCase();
+ let after=0,match=false;
+ do{const page=await env.DB.prepare("SELECT id,phone,email FROM crm_leads WHERE id>? ORDER BY id LIMIT 500").bind(after).all();const rows=page.results;match=rows.some(l=>(phone&&normalize(l.phone)===phone)||(email&&String(l.email??"").trim().toLowerCase()===email));if(match||rows.length<500)break;after=rows[rows.length-1].id;}while(true);
+ if(match)return reply({success:false,code:"POSSIBLE_REPEAT",message:"A matching customer contact already exists. Confirm this is a separate enquiry before creating it."},409);
+ }
  const row=await env.DB.prepare("INSERT INTO crm_leads(customer_name,email,phone,destination,travel_date,travellers,message,source,status,assigned_employee_id) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id").bind(b.customer_name.trim(),b.email?.trim()||null,b.phone?.trim()||null,b.destination?.trim()||null,b.travel_date?.trim()||null,b.travellers??null,b.message?.trim()||null,source,admin?"new":"assigned",admin?null:identity.id).first();
  return reply({success:true,id:row.id},201);
  }catch{return reply({success:false,message:"Unable to process lead request"},500);}

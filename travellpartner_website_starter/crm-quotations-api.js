@@ -66,7 +66,24 @@ async function destinationTermsApi(request,env,identity){
  await env.DB.batch([env.DB.prepare("DELETE FROM site_settings WHERE setting_key=?").bind(key),env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value) VALUES(?,?)").bind(key,terms)]);
  return reply({success:true,terms});
 }
+const COMPANY_KEY="crm_company_information_v1";
+async function readCompanyInformation(db){const row=await db.prepare("SELECT setting_value FROM site_settings WHERE setting_key=? ORDER BY id DESC LIMIT 1").bind(COMPANY_KEY).first();return row?JSON.parse(row.setting_value):null}
+async function companyInformationApi(request,env,identity){
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ if(identity?.sub!=="admin")return reply({success:false},403);
+ if(request.method==="GET")return reply({success:true,settings:await readCompanyInformation(env.DB)});
+ if(request.method!=="PUT")return reply({success:false},405);
+ const reader=request.body?.getReader();if(!reader)return reply({success:false},400);let raw="",size=0;const decoder=new TextDecoder();
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>80000){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ let settings;try{const b=JSON.parse(raw);settings={};for(const [key,max] of Object.entries({name:150,address:1000,phone:50,email:254,website:1000,google_review_link:2000,why_book:6000,rating_date:10})){const v=b[key]??"";if(typeof v!=="string"||v.length>max)throw Error("Invalid "+key);settings[key]=v.trim()}
+ for(const key of ["website","google_review_link"]){if(settings[key]){const u=new URL(settings[key]);if(u.protocol!=="https:"||u.username||u.password)throw Error("Use HTTPS links");settings[key]=u.href}}
+ const rating=b.google_rating??null,count=b.review_count??null;if(rating!==null&&(!Number.isFinite(rating)||rating<1||rating>5||!Number.isInteger(count)||count<1||!settings.google_review_link||!/^\d{4}-\d{2}-\d{2}$/.test(settings.rating_date)))throw Error("Rating requires verified review count, date and review link");
+ settings.google_rating=rating;settings.review_count=rating===null?null:count;
+ }catch(e){return reply({success:false,message:e.message},400)}
+ await env.DB.batch([env.DB.prepare("DELETE FROM site_settings WHERE setting_key=?").bind(COMPANY_KEY),env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value) VALUES(?,?)").bind(COMPANY_KEY,JSON.stringify(settings))]);return reply({success:true,settings});
+}
 export async function crmQuotationsApi(request,env,identity){
+ if(new URL(request.url).pathname==="/api/admin/crm/company-information")return companyInformationApi(request,env,identity);
  if(new URL(request.url).pathname==="/api/admin/crm/destination-terms")return destinationTermsApi(request,env,identity);
  if(new URL(request.url).pathname==="/api/admin/crm/general-terms")return generalTermsApi(request,env,identity);
  if(new URL(request.url).pathname==="/api/admin/crm/cancellation-terms")return cancellationTermsApi(request,env,identity);
@@ -152,6 +169,7 @@ async function quotationVersions(request,env,identity){
  Object.assign(snapshot.pricing,{tcs_type:taxType,tcs_rate:tcsRate,tcs_minor:tcs,subtotal_minor:subtotal});
  total=subtotal+tcs;if(!Number.isSafeInteger(total))throw Error("Invalid total");
  snapshot.destination_terms=await readDestinationTerms(db,snapshot.destination);
+ snapshot.company_information=await readCompanyInformation(db);
  snapshot.general_terms=await readGeneralTerms(db);
  snapshot.cancellation_terms=await readCancellationTerms(db);
  const payment=await readPaymentSettings(db);

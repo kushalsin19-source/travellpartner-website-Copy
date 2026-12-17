@@ -55,6 +55,10 @@ async function quotationVersions(request,env,identity){
  const land=p.land_selling_price_minor;if(!Number.isSafeInteger(land)||land<0||land>100000000000)throw Error("Invalid land selling price");
  const flights=validateFlightSnapshot(p.flights??{mode:"none"});
  snapshot={destination:str(p.destination,200),duration:str(p.duration,100),travel_date:str(p.travel_date,40),category:str(p.category,50),itinerary:str(p.itinerary,20000),hotels:str(p.hotels,10000),transfers:str(p.transfers,5000),inclusions:str(p.inclusions,5000),exclusions:str(p.exclusions,5000),terms:str(p.terms,5000),land_selling_price_minor:land,flights};
+ const stays=p.accommodation??[];if(!Array.isArray(stays)||stays.length>30)throw Error("Invalid hotel stays");
+ const day=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw Error("Invalid hotel date");return v};
+ const qty=(v,min=0)=>{if(!Number.isSafeInteger(v)||v<min||v>10000)throw Error("Invalid room or occupancy count");return v};
+ snapshot.accommodation=stays.map(h=>{const city=str(h.city,200),hotel=str(h.hotel,254),check_in=day(h.check_in),check_out=day(h.check_out),nights=(Date.parse(check_out)-Date.parse(check_in))/86400000;if(!city||!hotel||nights<=0||nights>365)throw Error("Enter hotel, city and valid stay dates");if(!Array.isArray(h.rooms)||!h.rooms.length||h.rooms.length>20)throw Error("Add room details");return {city,hotel,category:str(h.category,50),stars:str(h.stars,30),check_in,check_out,nights,notes:str(h.notes,2000),rooms:h.rooms.map(r=>{const room_type=str(r.room_type,200);if(!room_type)throw Error("Room category required");return {room_type,meal_plan:str(r.meal_plan,50),quantity:qty(r.quantity,1),adults:qty(r.adults),children:qty(r.children),extra_beds:qty(r.extra_beds),children_without_bed:qty(r.children_without_bed)}})}});
  if(!snapshot.destination||!snapshot.duration)throw Error("Destination and duration required");
  total=land+flights.selling_price_minor;if(!Number.isSafeInteger(total))throw Error("Invalid total");
  }catch(e){return reply({success:false,message:e.message},400)}

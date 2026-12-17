@@ -16,7 +16,8 @@ export async function employeeLoginApi(request,env,sign){
  if(!claims)return reply({success:false,message:"Invalid credentials"},401);
  const now=Math.floor(Date.now()/1000);
  const token=await sign({...claims,iat:now,exp:now+3600},env.EMPLOYEE_SESSION_SECRET);
- await env.DB.batch([env.DB.prepare("UPDATE employee_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE id=? AND active=1 AND session_version=?").bind(claims.employee_id,claims.session_version),env.DB.prepare("INSERT INTO employee_audit_log(employee_id,actor_role,action,resource_type,resource_id) SELECT id,'employee','login.success','employee',CAST(id AS TEXT) FROM employee_accounts WHERE id=? AND active=1 AND session_version=?").bind(claims.employee_id,claims.session_version)]);
+ const [updated]=await env.DB.batch([env.DB.prepare("UPDATE employee_accounts SET last_login_at=CURRENT_TIMESTAMP WHERE id=? AND active=1 AND session_version=?").bind(claims.employee_id,claims.session_version),env.DB.prepare("INSERT INTO employee_audit_log(employee_id,actor_role,action,resource_type,resource_id) SELECT id,'employee','login.success','employee',CAST(id AS TEXT) FROM employee_accounts WHERE id=? AND active=1 AND session_version=?").bind(claims.employee_id,claims.session_version)]);
+ if(updated.meta.changes!==1)return reply({success:false,message:"Invalid credentials"},401);
  return reply({success:true,token,expiresIn:3600,must_change_password:claims.must_change_password});
  }catch{return reply({success:false,message:"Login unavailable"},503);}
 }

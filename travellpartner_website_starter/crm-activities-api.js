@@ -1,5 +1,17 @@
 // Mount only behind verified server identity.
 export async function crmActivitiesApi(request,env,identity){
+ const url=new URL(request.url);
+ const overview=url.pathname.match(/^\/api\/(admin|employee)\/crm\/followups$/);
+ if(overview){
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ const admin=overview[1]==="admin"&&identity?.sub==="admin";
+ const employee=overview[1]==="employee"&&identity?.role==="employee"&&Number.isSafeInteger(identity.id)&&!identity.must_change_password&&identity.permissions?.includes("followups.manage_assigned");
+ if(!admin&&!employee)return reply({success:false},403);
+ if(request.method!=="GET")return reply({success:false},405);
+ const after=Number(url.searchParams.get("after")||0);
+ if(!Number.isSafeInteger(after)||after<0)return reply({success:false},400);
+ try{const r=await env.DB.prepare("SELECT f.id,f.lead_id,f.due_at,f.notes,f.status,f.completed_at,l.customer_name,l.destination,l.assigned_employee_id,e.name AS employee_name FROM crm_followups f JOIN crm_leads l ON l.id=f.lead_id LEFT JOIN employee_accounts e ON e.id=l.assigned_employee_id WHERE f.id>? AND (?=1 OR l.assigned_employee_id=?) ORDER BY f.id LIMIT 101").bind(after,admin?1:0,admin?null:identity.id).all();const items=r.results.slice(0,100);return reply({success:true,items,next:r.results.length>100?items[99].id:null});}catch{return reply({success:false,message:"Unable to load follow-ups"},500);}
+ }
  const m=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/(activities|followups)(?:\/(\d+))?$/);
  if(!m)return null;
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});

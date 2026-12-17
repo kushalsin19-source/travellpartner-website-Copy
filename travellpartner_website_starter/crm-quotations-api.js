@@ -11,11 +11,12 @@ async function paymentSettingsApi(request,env,identity){
  if(request.method!=="PUT")return reply({success:false},405);
  const reader=request.body?.getReader();if(!reader)return reply({success:false},400);
  let raw="",size=0;const decoder=new TextDecoder();
- while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16000){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>180000){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
  let settings;
  try{const b=JSON.parse(raw),str=(k,max)=>{if(typeof b[k]!=="string"||b[k].length>max)throw Error("Invalid "+k);return b[k].trim()};
  settings={beneficiary:str("beneficiary",150),bank_name:str("bank_name",150),account_number:str("account_number",35),ifsc:str("ifsc",11).toUpperCase(),branch:str("branch",150),upi_id:str("upi_id",150),instructions:str("instructions",2000),advance_percent:b.advance_percent};
  if(!settings.beneficiary||!settings.bank_name||!/^\d{6,35}$/.test(settings.account_number)||! /^[A-Z]{4}0[A-Z0-9]{6}$/.test(settings.ifsc)||!Number.isInteger(settings.advance_percent)||settings.advance_percent<1||settings.advance_percent>100)throw Error("Enter valid bank details and advance percentage");
+ const qr=b.qr_image??"";if(typeof qr!=="string"||qr.length>150000||(qr&&!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(qr)))throw Error("Upload a valid PNG payment QR image");settings.qr_image=qr;
  if(settings.upi_id&&!/^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/.test(settings.upi_id))throw Error("Invalid UPI ID");
  }catch(e){return reply({success:false,message:e.message},400)}
  await env.DB.batch([env.DB.prepare("DELETE FROM site_settings WHERE setting_key=?").bind(PAYMENT_KEY),env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value) VALUES(?,?)").bind(PAYMENT_KEY,JSON.stringify(settings))]);

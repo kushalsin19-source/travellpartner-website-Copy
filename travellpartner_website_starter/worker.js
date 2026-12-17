@@ -1,3 +1,4 @@
+import {employeeAdminApi} from "./employee-admin-api.js";
 import {hashEmployeePassword,verifyEmployeePassword} from "./employee-password.js";
 
 const allowedOrigins = [
@@ -230,6 +231,13 @@ export default {
     // ======================================
 
     // Temporary admin-only employee runtime diagnostic.
+    // Employee administration: existing Super Admin authentication only.
+    if (/^\/api\/admin\/employees(?:\/|$)/.test(path)) {
+      if (!env.SESSION_SECRET || !await authenticate(request,env)) return cors(request,json({success:false,message:"Unauthorized"},401,{"Cache-Control":"no-store"}));
+      const response=await employeeAdminApi(request,env,authenticate);
+      return cors(request,response || json({success:false,message:"Not found"},404));
+    }
+
     if (path === "/api/admin/employee-runtime-check") {
       const reply = (data,status=200) => cors(request,json(data,status,{"Cache-Control":"no-store"}));
       if(method!=="POST") return reply({success:false},405);

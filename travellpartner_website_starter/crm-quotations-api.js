@@ -69,7 +69,12 @@ async function quotationVersions(request,env,identity){
  if(![0,5].includes(rate)||!Number.isSafeInteger(discount)||discount<0||discount>land)throw Error("Invalid land discount or GST rate");
  const taxable=land-discount,gst=Math.round(taxable*rate/100);
  snapshot.pricing={gst_rate:rate,discount_minor:discount,taxable_land_minor:taxable,gst_minor:gst,flight_minor:flights.selling_price_minor};
- total=taxable+gst+flights.selling_price_minor;if(!Number.isSafeInteger(total))throw Error("Invalid total");
+ const taxType=pricing.tcs_type??"legacy";
+ if(!["legacy","domestic","overseas_tour","international_standalone"].includes(taxType))throw Error("Invalid TCS classification");
+ const subtotal=taxable+gst+flights.selling_price_minor;
+ const tcsRate=taxType==="overseas_tour"?2:0,tcs=Math.round(subtotal*tcsRate/100);
+ Object.assign(snapshot.pricing,{tcs_type:taxType,tcs_rate:tcsRate,tcs_minor:tcs,subtotal_minor:subtotal});
+ total=subtotal+tcs;if(!Number.isSafeInteger(total))throw Error("Invalid total");
  }catch(e){return reply({success:false,message:e.message},400)}
  const row=await db.prepare("INSERT INTO crm_quotation_versions(quotation_id,version,revision_reason,package_snapshot,currency,selling_price_minor,created_by) SELECT qid,?,?,?,?,?,? FROM (SELECT id AS qid FROM ("+scope+")) WHERE COALESCE((SELECT MAX(version) FROM crm_quotation_versions WHERE quotation_id=qid),0)=? AND NOT EXISTS(SELECT 1 FROM crm_quotation_versions WHERE quotation_id=qid AND status='accepted') RETURNING id,version").bind(base+1,base?reason:null,JSON.stringify(snapshot),"INR",total,actor,...args,base).first();
  return row?reply({success:true,...row,selling_price_minor:total},201):reply({success:false,message:"Quotation changed or accepted; reload before revising"},409);

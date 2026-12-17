@@ -1,6 +1,7 @@
+import {validateFlightSnapshot} from "./crm-flight-snapshot.js";
 export async function crmQuotationsApi(request,env,identity){
  const url=new URL(request.url),m=url.pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/quotations$/);
- if(!m)return null;
+ if(!m)return quotationVersions(request,env,identity);
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
  const admin=m[1]==="admin"&&identity?.sub==="admin";
  const employee=m[1]==="employee"&&identity?.role==="employee"&&Number.isSafeInteger(identity.id)&&!identity.must_change_password&&identity.permissions?.includes("quotations.manage_assigned");
@@ -23,4 +24,41 @@ export async function crmQuotationsApi(request,env,identity){
  const row=await db.prepare("INSERT INTO crm_quotations(lead_id,title,created_by) SELECT id,?,? FROM crm_leads WHERE "+guard+" RETURNING id").bind(b.title.trim(),actor,...args).first();
  return row?reply({success:true,id:row.id},201):reply({success:false},404);
  }catch{return reply({success:false,message:"Unable to process quotation request"},500)}
+}
+
+async function quotationVersions(request,env,identity){
+ const url=new URL(request.url),m=url.pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/quotations\/(\d+)\/versions$/);
+ if(!m)return null;
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ const admin=m[1]==="admin"&&identity?.sub==="admin";
+ const employee=m[1]==="employee"&&identity?.role==="employee"&&Number.isSafeInteger(identity.id)&&!identity.must_change_password&&identity.permissions?.includes("quotations.manage_assigned");
+ if(!admin&&!employee)return reply({success:false},403);
+ const lead=Number(m[2]),qid=Number(m[3]);if(![lead,qid].every(x=>Number.isSafeInteger(x)&&x>0))return reply({success:false},400);
+ const db=env.DB,actor=admin?"admin":"employee:"+identity.id;
+ const scope="SELECT q.id FROM crm_quotations q JOIN crm_leads l ON l.id=q.lead_id WHERE q.id=? AND l.id=? AND (?=1 OR l.assigned_employee_id=?)",args=[qid,lead,admin?1:0,admin?null:identity.id];
+ try{
+ if(!await db.prepare(scope).bind(...args).first())return reply({success:false},404);
+ if(request.method==="GET"){
+ const after=Number(url.searchParams.get("after")||0);if(!Number.isSafeInteger(after)||after<0)return reply({success:false},400);
+ const r=await db.prepare("SELECT id,version,revision_reason,package_snapshot,currency,selling_price_minor,status,created_by,created_at FROM crm_quotation_versions WHERE quotation_id IN ("+scope+") AND version>? ORDER BY version LIMIT 21").bind(...args,after).all();
+ const items=r.results.slice(0,20).map(x=>({...x,package_snapshot:JSON.parse(x.package_snapshot)}));return reply({success:true,items,next:r.results.length>20?items[19].version:null});
+ }
+ if(request.method!=="POST")return reply({success:false},405);
+ const reader=request.body?.getReader();if(!reader)return reply({success:false},400);let raw="",size=0;const decoder=new TextDecoder();
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ let b,snapshot,total,reason,base;
+ try{
+ b=JSON.parse(raw);base=b.base_version;if(!Number.isSafeInteger(base)||base<0||base>=2147483647)throw Error("Invalid base version");
+ const str=(v,max=2000)=>{if(v==null)return "";if(typeof v!=="string"||v.length>max)throw Error("Invalid quotation text");return v.trim()};
+ reason=str(b.revision_reason);if(base>0&&!reason)throw Error("Revision reason required");
+ const p=b.package_snapshot;if(!p||typeof p!=="object")throw Error("Package details required");
+ const land=p.land_selling_price_minor;if(!Number.isSafeInteger(land)||land<0||land>100000000000)throw Error("Invalid land selling price");
+ const flights=validateFlightSnapshot(p.flights??{mode:"none"});
+ snapshot={destination:str(p.destination,200),duration:str(p.duration,100),travel_date:str(p.travel_date,40),category:str(p.category,50),itinerary:str(p.itinerary,20000),hotels:str(p.hotels,10000),transfers:str(p.transfers,5000),inclusions:str(p.inclusions,5000),exclusions:str(p.exclusions,5000),terms:str(p.terms,5000),land_selling_price_minor:land,flights};
+ if(!snapshot.destination||!snapshot.duration)throw Error("Destination and duration required");
+ total=land+flights.selling_price_minor;if(!Number.isSafeInteger(total))throw Error("Invalid total");
+ }catch(e){return reply({success:false,message:e.message},400)}
+ const row=await db.prepare("INSERT INTO crm_quotation_versions(quotation_id,version,revision_reason,package_snapshot,currency,selling_price_minor,created_by) SELECT qid,?,?,?,?,?,? FROM (SELECT id AS qid FROM ("+scope+")) WHERE COALESCE((SELECT MAX(version) FROM crm_quotation_versions WHERE quotation_id=qid),0)=? AND NOT EXISTS(SELECT 1 FROM crm_quotation_versions WHERE quotation_id=qid AND status='accepted') RETURNING id,version").bind(base+1,base?reason:null,JSON.stringify(snapshot),"INR",total,actor,...args,base).first();
+ return row?reply({success:true,...row,selling_price_minor:total},201):reply({success:false,message:"Quotation changed or accepted; reload before revising"},409);
+ }catch{return reply({success:false,message:"Unable to process quotation version"},500)}
 }

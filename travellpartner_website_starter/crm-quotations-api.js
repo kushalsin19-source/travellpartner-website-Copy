@@ -35,7 +35,26 @@ async function generalTermsApi(request,env,identity){
  await env.DB.batch([env.DB.prepare("DELETE FROM site_settings WHERE setting_key=?").bind(GENERAL_TERMS_KEY),env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value) VALUES(?,?)").bind(GENERAL_TERMS_KEY,terms)]);
  return reply({success:true,terms});
 }
+function policyDestination(value){return String(value??"").trim().toLowerCase().replace(/\s+/g," ")}
+async function readDestinationTerms(db,destination){const key="crm_destination_terms_v1:"+policyDestination(destination);const row=await db.prepare("SELECT setting_value FROM site_settings WHERE setting_key=? ORDER BY id DESC LIMIT 1").bind(key).first();return row?.setting_value||""}
+async function destinationTermsApi(request,env,identity){
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ if(identity?.sub!=="admin")return reply({success:false},403);
+ const destinations=(await env.DB.prepare("SELECT DISTINCT name FROM destinations ORDER BY name").all()).results.map(x=>x.name);
+ const destination=new URL(request.url).searchParams.get("destination");
+ if(request.method==="GET"&&!destination)return reply({success:true,destinations});
+ if(!destination||!destinations.some(x=>policyDestination(x)===policyDestination(destination)))return reply({success:false,message:"Select an existing destination"},400);
+ if(request.method==="GET")return reply({success:true,terms:await readDestinationTerms(env.DB,destination)});
+ if(request.method!=="PUT")return reply({success:false},405);
+ const reader=request.body?.getReader();if(!reader)return reply({success:false},400);let raw="",size=0;const decoder=new TextDecoder();
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>80000){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ let terms;try{const b=JSON.parse(raw);if(typeof b.terms!=="string"||b.terms.length>12000)throw Error("Enter up to 12000 characters");terms=b.terms.trim()}catch(e){return reply({success:false,message:e.message},400)}
+ const key="crm_destination_terms_v1:"+policyDestination(destination);
+ await env.DB.batch([env.DB.prepare("DELETE FROM site_settings WHERE setting_key=?").bind(key),env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value) VALUES(?,?)").bind(key,terms)]);
+ return reply({success:true,terms});
+}
 export async function crmQuotationsApi(request,env,identity){
+ if(new URL(request.url).pathname==="/api/admin/crm/destination-terms")return destinationTermsApi(request,env,identity);
  if(new URL(request.url).pathname==="/api/admin/crm/general-terms")return generalTermsApi(request,env,identity);
  if(new URL(request.url).pathname==="/api/admin/crm/payment-settings")return paymentSettingsApi(request,env,identity);
  const url=new URL(request.url),m=url.pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/quotations$/);
@@ -118,6 +137,7 @@ async function quotationVersions(request,env,identity){
  const tcsRate=taxType==="overseas_tour"?2:0,tcs=Math.round(subtotal*tcsRate/100);
  Object.assign(snapshot.pricing,{tcs_type:taxType,tcs_rate:tcsRate,tcs_minor:tcs,subtotal_minor:subtotal});
  total=subtotal+tcs;if(!Number.isSafeInteger(total))throw Error("Invalid total");
+ snapshot.destination_terms=await readDestinationTerms(db,snapshot.destination);
  snapshot.general_terms=await readGeneralTerms(db);
  const payment=await readPaymentSettings(db);
  if(payment){const percent=p.payment_schedule?.advance_percent??payment.advance_percent;const due=p.payment_schedule?.balance_due??"";if(!Number.isInteger(percent)||percent<1||percent>100)throw Error("Invalid advance percentage");if(due)day(due);const advance=Math.round(total*percent/100);snapshot.payment={...payment,advance_percent:percent,advance_minor:advance,balance_minor:total-advance,balance_due:due};}

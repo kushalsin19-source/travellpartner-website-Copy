@@ -1,5 +1,28 @@
 import {validateFlightSnapshot} from "./crm-flight-snapshot.js";
+const PAYMENT_KEY="crm_payment_settings_v1";
+async function readPaymentSettings(db){
+ const row=await db.prepare("SELECT setting_value FROM site_settings WHERE setting_key=? ORDER BY id DESC LIMIT 1").bind(PAYMENT_KEY).first();
+ return row?JSON.parse(row.setting_value):null;
+}
+async function paymentSettingsApi(request,env,identity){
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ if(identity?.sub!=="admin")return reply({success:false},403);
+ if(request.method==="GET")return reply({success:true,settings:await readPaymentSettings(env.DB)});
+ if(request.method!=="PUT")return reply({success:false},405);
+ const reader=request.body?.getReader();if(!reader)return reply({success:false},400);
+ let raw="",size=0;const decoder=new TextDecoder();
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16000){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ let settings;
+ try{const b=JSON.parse(raw),str=(k,max)=>{if(typeof b[k]!=="string"||b[k].length>max)throw Error("Invalid "+k);return b[k].trim()};
+ settings={beneficiary:str("beneficiary",150),bank_name:str("bank_name",150),account_number:str("account_number",35),ifsc:str("ifsc",11).toUpperCase(),branch:str("branch",150),upi_id:str("upi_id",150),instructions:str("instructions",2000),advance_percent:b.advance_percent};
+ if(!settings.beneficiary||!settings.bank_name||!/^\d{6,35}$/.test(settings.account_number)||! /^[A-Z]{4}0[A-Z0-9]{6}$/.test(settings.ifsc)||!Number.isInteger(settings.advance_percent)||settings.advance_percent<1||settings.advance_percent>100)throw Error("Enter valid bank details and advance percentage");
+ if(settings.upi_id&&!/^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/.test(settings.upi_id))throw Error("Invalid UPI ID");
+ }catch(e){return reply({success:false,message:e.message},400)}
+ await env.DB.batch([env.DB.prepare("DELETE FROM site_settings WHERE setting_key=?").bind(PAYMENT_KEY),env.DB.prepare("INSERT INTO site_settings(setting_key,setting_value) VALUES(?,?)").bind(PAYMENT_KEY,JSON.stringify(settings))]);
+ return reply({success:true,settings});
+}
 export async function crmQuotationsApi(request,env,identity){
+ if(new URL(request.url).pathname==="/api/admin/crm/payment-settings")return paymentSettingsApi(request,env,identity);
  const url=new URL(request.url),m=url.pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/quotations$/);
  if(!m)return quotationVersions(request,env,identity);
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
@@ -80,6 +103,9 @@ async function quotationVersions(request,env,identity){
  const tcsRate=taxType==="overseas_tour"?2:0,tcs=Math.round(subtotal*tcsRate/100);
  Object.assign(snapshot.pricing,{tcs_type:taxType,tcs_rate:tcsRate,tcs_minor:tcs,subtotal_minor:subtotal});
  total=subtotal+tcs;if(!Number.isSafeInteger(total))throw Error("Invalid total");
+ const payment=await readPaymentSettings(db);
+ if(payment){const percent=p.payment_schedule?.advance_percent??payment.advance_percent;const due=p.payment_schedule?.balance_due??"";if(!Number.isInteger(percent)||percent<1||percent>100)throw Error("Invalid advance percentage");if(due)day(due);const advance=Math.round(total*percent/100);snapshot.payment={...payment,advance_percent:percent,advance_minor:advance,balance_minor:total-advance,balance_due:due};}
+
  }catch(e){return reply({success:false,message:e.message},400)}
  const row=await db.prepare("INSERT INTO crm_quotation_versions(quotation_id,version,revision_reason,package_snapshot,currency,selling_price_minor,created_by) SELECT qid,?,?,?,?,?,? FROM (SELECT id AS qid FROM ("+scope+")) WHERE COALESCE((SELECT MAX(version) FROM crm_quotation_versions WHERE quotation_id=qid),0)=? AND NOT EXISTS(SELECT 1 FROM crm_quotation_versions WHERE quotation_id=qid AND status='accepted') RETURNING id,version").bind(base+1,base?reason:null,JSON.stringify(snapshot),"INR",total,actor,...args,base).first();
  return row?reply({success:true,...row,selling_price_minor:total},201):reply({success:false,message:"Quotation changed or accepted; reload before revising"},409);

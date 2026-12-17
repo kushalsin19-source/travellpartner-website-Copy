@@ -64,7 +64,12 @@ async function quotationVersions(request,env,identity){
  const transport=p.transportation??[];if(!Array.isArray(transport)||transport.length>100)throw Error("Invalid transportation records");
  snapshot.transportation=transport.map(t=>{const service=str(t.service,50),mode=str(t.mode,50),from=str(t.from,254),to=str(t.to,254),date=t.date?day(t.date):"",vehicle=str(t.vehicle,100),pickup_time=str(t.pickup_time,10);if(!["Airport pickup","Airport drop","Intercity transfer","Local sightseeing","Full-day disposal","Railway transfer","Other"].includes(service)||!["Private","Shared (SIC)","Self-arranged"].includes(mode)||!from||!to)throw Error("Enter valid transportation service, mode and route");if(pickup_time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(pickup_time))throw Error("Invalid pickup time");const vehicles=t.vehicles??1;if(!Number.isSafeInteger(vehicles)||vehicles<1||vehicles>100)throw Error("Invalid vehicle count");return {service,mode,from,to,date,vehicle,vehicles,pickup_time,notes:str(t.notes,2000)}});
  if(!snapshot.destination||!snapshot.duration)throw Error("Destination and duration required");
- total=land+flights.selling_price_minor;if(!Number.isSafeInteger(total))throw Error("Invalid total");
+ const pricing=p.pricing??{gst_rate:0,discount_minor:0};
+ const rate=pricing.gst_rate,discount=pricing.discount_minor;
+ if(![0,5].includes(rate)||!Number.isSafeInteger(discount)||discount<0||discount>land)throw Error("Invalid land discount or GST rate");
+ const taxable=land-discount,gst=Math.round(taxable*rate/100);
+ snapshot.pricing={gst_rate:rate,discount_minor:discount,taxable_land_minor:taxable,gst_minor:gst,flight_minor:flights.selling_price_minor};
+ total=taxable+gst+flights.selling_price_minor;if(!Number.isSafeInteger(total))throw Error("Invalid total");
  }catch(e){return reply({success:false,message:e.message},400)}
  const row=await db.prepare("INSERT INTO crm_quotation_versions(quotation_id,version,revision_reason,package_snapshot,currency,selling_price_minor,created_by) SELECT qid,?,?,?,?,?,? FROM (SELECT id AS qid FROM ("+scope+")) WHERE COALESCE((SELECT MAX(version) FROM crm_quotation_versions WHERE quotation_id=qid),0)=? AND NOT EXISTS(SELECT 1 FROM crm_quotation_versions WHERE quotation_id=qid AND status='accepted') RETURNING id,version").bind(base+1,base?reason:null,JSON.stringify(snapshot),"INR",total,actor,...args,base).first();
  return row?reply({success:true,...row,selling_price_minor:total},201):reply({success:false,message:"Quotation changed or accepted; reload before revising"},409);

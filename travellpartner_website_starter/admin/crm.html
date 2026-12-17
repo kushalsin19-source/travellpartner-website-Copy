@@ -38,6 +38,23 @@ async function openQuoteBuilder(id,q,button){
  for(const [k,l] of [["hotels","Hotels, rooms and meals"],["itinerary","Day-wise itinerary"],["transfers","Transfers and vehicle"],["inclusions","Inclusions"],["exclusions","Exclusions"],["terms","Terms and conditions"]])field(k,l,p[k],"textarea");
  const price=field("price","Total land selling price (INR)",latest?p.land_selling_price_minor/100:"","input",true);price.type="number";price.min="0";price.max="1000000000";price.step="0.01";
  if(latest)field("reason","Mandatory revision reason","","textarea",true);
+ const picker=document.createElement("section");picker.style.cssText="background:#edf4fa;padding:14px;border-radius:10px";
+ picker.append(node("h3","Import existing website package"));
+ const filters=document.createElement("div");filters.style.cssText="display:flex;flex-wrap:wrap;gap:8px";
+ const dest=document.createElement("select"),duration=document.createElement("select"),category=document.createElement("select"),choice=document.createElement("select");
+ for(const [el,label] of [[dest,"Destination"],[duration,"Duration"],[category,"Package category"],[choice,"Select package"]]){el.setAttribute("aria-label",label);filters.append(el)}
+ picker.append(filters);const info=node("p","Loading active packages...");picker.append(info);
+ const importButton=node("button","Import selected package");importButton.type="button";importButton.disabled=true;picker.append(importButton);
+ f.insertBefore(picker,f.children[1]);
+ let packages=[];
+ const root=api.split("/api/")[0]+"/api/public/packages";
+ async function publicGet(url){const res=await fetch(url);const data=await res.json();if(!res.ok||!data.success)throw Error(data.message||"Unable to load packages");return data}
+ function options(el,label,values){el.replaceChildren(new Option(label,""));for(const v of [...new Set(values.filter(Boolean))].sort())el.append(new Option(v,v))}
+ function filterPackages(){const list=packages.filter(x=>(!dest.value||x.destination===dest.value)&&(!duration.value||x.duration===duration.value)&&(!category.value||x.category===category.value));choice.replaceChildren(new Option("Select package ("+list.length+")",""));for(const x of list)choice.append(new Option(x.title+" | "+x.duration+" | "+x.category,String(x.id)));importButton.disabled=true}
+ for(const el of [dest,duration,category])el.onchange=filterPackages;choice.onchange=()=>{importButton.disabled=!choice.value};
+ publicGet(root).then(data=>{packages=data.packages||[];options(dest,"All destinations",packages.map(x=>x.destination));options(duration,"All durations",packages.map(x=>x.duration));options(category,"All categories",packages.map(x=>x.category));filterPackages();info.textContent="Select an active package to copy its details. Website prices may be per person."}).catch(e=>{info.textContent=e.message});
+ importButton.onclick=async()=>{const pkg=packages.find(x=>String(x.id)===choice.value);if(!pkg)return;if(!confirm("Replace the current land package fields with this website package? Flight details will be retained."))return;importButton.disabled=true;try{const data=await publicGet(root+"/"+pkg.id+"/details"),v=data.details||{};const text=k=>Array.isArray(v[k])?v[k].join("\n"):"";fields.destination.value=pkg.destination||"";fields.duration.value=pkg.duration||"";fields.category.value="";for(const k of ["hotels","itinerary","inclusions","exclusions"])fields[k].value=text(k);fields.transfers.value="";fields.terms.value="";price.value="";const shown=pkg.offer_price!=null&&Number(pkg.offer_price)>0?pkg.offer_price:pkg.price;info.textContent="Imported "+pkg.title+". Website displayed price: INR "+Number(shown).toLocaleString("en-IN")+". Confirm price basis and enter the total land selling price manually. Review hotel category, transfers and terms."}catch(e){info.textContent=e.message}finally{importButton.disabled=!choice.value}};
+
  f.append(node("p",p.flights?.mode&&p.flights.mode!=="none"?"Existing flight details will be retained unchanged.":"Flight entry will be added in the next update. This version is land-only."));
  const msg=node("p","");msg.setAttribute("role","status");f.append(msg);
  const save=node("button","Save "+(latest?"revision":"quotation"));save.type="submit";const cancel=node("button","Cancel");cancel.type="button";cancel.onclick=()=>d.close();f.append(save,cancel);

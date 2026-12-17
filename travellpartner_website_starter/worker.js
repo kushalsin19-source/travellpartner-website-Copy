@@ -1,3 +1,7 @@
+import {crmLeadsApi} from "./crm-leads-api.js";
+import {crmLeadActions} from "./crm-lead-actions.js";
+import {crmActivitiesApi} from "./crm-activities-api.js";
+import {validateEmployeeClaims} from "./employee-auth.js";
 import {employeeLoginApi} from "./employee-login-api.js";
 import {employeeSessionApi} from "./employee-session-api.js";
 import {employeeAdminApi} from "./employee-admin-api.js";
@@ -243,6 +247,26 @@ export default {
     // Employee authentication only; business routes remain unavailable.
     if (path === "/api/employee/login") return cors(request,await employeeLoginApi(request,env,sign));
     if (path === "/api/employee/me" || path === "/api/employee/change-password") return cors(request,await employeeSessionApi(request,env,verify));
+    if (/^\/api\/(admin|employee)\/crm(?:\/|$)/.test(path)) {
+      const reply=(data,status)=>cors(request,json(data,status,{"Cache-Control":"no-store"}));
+      try {
+        let identity;
+        if(path.startsWith("/api/admin/")){
+          if(!env.SESSION_SECRET)return reply({success:false},503);
+          identity=await authenticate(request,env);
+        }else{
+          const secret=env.EMPLOYEE_SESSION_SECRET;
+          if(typeof secret!=="string"||secret.length<32||secret===env.SESSION_SECRET)return reply({success:false},503);
+          const auth=request.headers.get("Authorization")||"";
+          if(!auth.startsWith("Bearer ")||auth.length>4096)return reply({success:false},401);
+          identity=await validateEmployeeClaims(env.DB,await verify(auth.slice(7),secret));
+        }
+        if(!identity)return reply({success:false},401);
+        if(identity.must_change_password)return reply({success:false},403);
+        const response=await crmLeadsApi(request,env,identity)||await crmLeadActions(request,env,identity)||await crmActivitiesApi(request,env,identity);
+        return response?cors(request,response):reply({success:false,message:"Not found"},404);
+      }catch{return reply({success:false,message:"CRM unavailable"},503);}
+    }
     if (path.startsWith("/api/employee/")) return cors(request,json({success:false,message:"Not available"},404));
 
     if (path === "/api/admin/employee-runtime-check") {

@@ -1,3 +1,5 @@
+import {employeeLoginApi} from "./employee-login-api.js";
+import {employeeSessionApi} from "./employee-session-api.js";
 import {employeeAdminApi} from "./employee-admin-api.js";
 import {hashEmployeePassword,verifyEmployeePassword} from "./employee-password.js";
 
@@ -237,6 +239,11 @@ export default {
       const response=await employeeAdminApi(request,env,authenticate);
       return cors(request,response || json({success:false,message:"Not found"},404));
     }
+
+    // Employee authentication only; business routes remain unavailable.
+    if (path === "/api/employee/login") return cors(request,await employeeLoginApi(request,env,sign));
+    if (path === "/api/employee/me" || path === "/api/employee/change-password") return cors(request,await employeeSessionApi(request,env,verify));
+    if (path.startsWith("/api/employee/")) return cors(request,json({success:false,message:"Not available"},404));
 
     if (path === "/api/admin/employee-runtime-check") {
       const reply = (data,status=200) => cors(request,json(data,status,{"Cache-Control":"no-store"}));

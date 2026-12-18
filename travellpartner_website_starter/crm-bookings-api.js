@@ -1,3 +1,26 @@
+async function reviewBookingPayment(request,env,identity,m){
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ if(identity?.sub!=="admin")return reply({success:false},403);
+ if(request.method!=="PUT")return reply({success:false},405);
+ const reader=request.body?.getReader();if(!reader)return reply({success:false},400);
+ let raw="",size=0;const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ let b;try{b=JSON.parse(raw)}catch{return reply({success:false},400)}
+ if(!b||!["verified","rejected"].includes(b.status)||typeof b.note!=="string"||!b.note.trim()||b.note.length>2000||(b.status==="verified"&&b.receipt_checked!==true))return reply({success:false,message:"Record review note and confirm actual receipt for verification"},400);
+ const lead=Number(m[1]),payment=Number(m[2]),db=env.DB;
+ if(!Number.isSafeInteger(lead)||!Number.isSafeInteger(payment)||lead<1||payment<1)return reply({success:false},400);
+ const code="TP-BK-"+lead.toString().padStart(6,"0"),note=b.note.trim()+" [review "+crypto.randomUUID()+"]";
+ const reviewed="EXISTS(SELECT 1 FROM crm_booking_payments p JOIN crm_booking_cases c ON c.id=p.case_id WHERE p.id=? AND c.lead_id=? AND p.status='verified' AND p.review_note=?)";
+ try{
+ const result=await db.batch([
+ db.prepare("UPDATE crm_booking_payments SET status=?,reviewed_by='admin',reviewed_at=CURRENT_TIMESTAMP,review_note=? WHERE id=? AND status='pending' AND case_id IN (SELECT c.id FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id WHERE l.id=? AND l.status NOT IN ('lost','closed'))").bind(b.status,note,payment,lead),
+ db.prepare("UPDATE crm_booking_cases SET booking_code=?,confirmed_at=CURRENT_TIMESTAMP WHERE lead_id=? AND booking_code IS NULL AND "+reviewed+" AND (SELECT COALESCE(SUM(amount_minor),0) FROM crm_booking_payments WHERE case_id=crm_booking_cases.id AND status='verified')>=advance_required_minor").bind(code,lead,payment,lead,note),
+ db.prepare("INSERT INTO crm_lead_status_history(lead_id,old_status,new_status,actor) SELECT id,status,'confirmed','admin' FROM crm_leads WHERE id=? AND status NOT IN ('confirmed','lost','closed') AND "+reviewed+" AND EXISTS(SELECT 1 FROM crm_booking_cases WHERE lead_id=? AND booking_code IS NOT NULL)").bind(lead,payment,lead,note,lead),
+ db.prepare("UPDATE crm_leads SET status='confirmed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status NOT IN ('confirmed','lost','closed') AND "+reviewed+" AND EXISTS(SELECT 1 FROM crm_booking_cases WHERE lead_id=? AND booking_code IS NOT NULL)").bind(lead,payment,lead,note,lead)
+ ]);
+ if(result[0].meta.changes!==1)return reply({success:false,message:"Payment already reviewed or unavailable"},409);
+ return reply({success:true,status:b.status,booking_confirmed:result[1].meta.changes===1});
+ }catch{return reply({success:false,message:"Payment review could not be completed"},409)}
+}
 async function submitBookingPayment(request,env,identity,m){
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
  const admin=m[1]==="admin"&&identity?.sub==="admin",employee=m[1]==="employee"&&identity?.role==="employee"&&!identity.must_change_password&&Number.isSafeInteger(identity.id)&&identity.permissions?.includes("payments.record_assigned");
@@ -17,6 +40,7 @@ async function submitBookingPayment(request,env,identity,m){
 }
 // Authenticated booking acceptance; payment verification is a separate operation.
 export async function crmBookingsApi(request,env,identity){
+ const reviewRoute=new URL(request.url).pathname.match(/^\/api\/admin\/crm\/leads\/(\d+)\/booking\/payments\/(\d+)\/review$/);if(reviewRoute)return reviewBookingPayment(request,env,identity,reviewRoute);
  const paymentRoute=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/booking\/payments$/);if(paymentRoute)return submitBookingPayment(request,env,identity,paymentRoute);
  const m=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/booking$/);
  if(!m)return null;

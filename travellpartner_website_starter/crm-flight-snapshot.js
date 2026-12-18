@@ -11,7 +11,8 @@ export function validateFlightSnapshot(input){
  if(input.entry_method==="screenshot"){
  const images=input.images;if(!Array.isArray(images)||!images.length||images.length>4)throw Error("Add one to four flight screenshots");
  let size=0;for(const img of images){if(typeof img!=="string"||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(img))throw Error("Invalid screenshot");size+=img.length;if(size>450000)throw Error("Flight screenshots exceed storage limit");const bytes=atob(img.slice(23));if(bytes.charCodeAt(0)!==255||bytes.charCodeAt(1)!==216||bytes.charCodeAt(2)!==255)throw Error("Invalid JPEG screenshot")}
- return {mode:input.mode,entry_method:"screenshot",images,sectors:[],selling_price_minor:input.mode==="booked"?0:money(input.selling_price_minor),notes:str(input.notes,2000)};
+ const sectors=input.sectors?.length?validateFlightSnapshot({mode:"booked",sectors:input.sectors}).sectors:[];
+ return {mode:input.mode,entry_method:"screenshot",images,sectors,selling_price_minor:input.mode==="booked"?0:money(input.selling_price_minor),notes:str(input.notes,2000)};
  }
  if(!Array.isArray(input.sectors)||input.sectors.length>30||(!input.sectors.length&&input.mode!=="booked"))throw Error("Invalid flight sectors");
  const sectors=input.sectors.map(s=>{const departure=timestamp(s.departure),arrival=timestamp(s.arrival);if(Date.parse(arrival)<=Date.parse(departure))throw Error("Arrival must follow departure");const airline=str(s.airline),flight_number=str(s.flight_number,20),from=airport(s.from),to=airport(s.to);if(!airline||!flight_number||from===to)throw Error("Enter valid airline, flight number and route");return {airline,flight_number,from,to,departure,arrival,departure_terminal:str(s.departure_terminal,30),arrival_terminal:str(s.arrival_terminal,30),cabin:str(s.cabin,40),checkin_baggage:str(s.checkin_baggage,100),cabin_baggage:str(s.cabin_baggage,100),meal:str(s.meal,100),fare_conditions:str(s.fare_conditions,2000)}});

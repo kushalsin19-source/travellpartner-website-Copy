@@ -1,5 +1,23 @@
+async function submitBookingPayment(request,env,identity,m){
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ const admin=m[1]==="admin"&&identity?.sub==="admin",employee=m[1]==="employee"&&identity?.role==="employee"&&!identity.must_change_password&&Number.isSafeInteger(identity.id)&&identity.permissions?.includes("payments.record_assigned");
+ if(!admin&&!employee)return reply({success:false},403);
+ if(request.method!=="POST")return reply({success:false},405);
+ const reader=request.body?.getReader();if(!reader)return reply({success:false},400);
+ let raw="",size=0;const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>700000){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ let b;try{b=JSON.parse(raw)}catch{return reply({success:false},400)}
+ const ref=typeof b?.transaction_reference==="string"?b.transaction_reference.trim().toUpperCase():"",date=b?.paid_on;
+ if(!b||!Number.isSafeInteger(b.amount_minor)||b.amount_minor<1||b.amount_minor>100000000000||!["upi","bank_transfer","card","cash","payment_link","other"].includes(b.mode)||!ref||ref.length>150||typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||date>new Date(Date.now()+19800000).toISOString().slice(0,10))return reply({success:false,message:"Enter valid payment amount, mode, reference and date"},400);
+ let bytes=null,mime=null;if(b.evidence){const match=typeof b.evidence==="string"&&b.evidence.match(/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/);if(!match)return reply({success:false,message:"Use JPEG or PNG evidence"},400);try{bytes=Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0));mime=match[1]}catch{return reply({success:false},400)}if(bytes.length>500000||bytes.length<8||(mime==="image/png"?![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v):bytes[0]!==255||bytes[1]!==216||bytes[2]!==255))return reply({success:false,message:"Invalid or oversized image"},400)}
+ const id=Number(m[2]),db=env.DB,actor=admin?"admin":"employee:"+identity.id;if(!Number.isSafeInteger(id)||id<1)return reply({success:false},400);
+ const scope=[id,admin?1:0,admin?null:identity.id];
+ const statements=[db.prepare("INSERT INTO crm_booking_payments(case_id,amount_minor,mode,transaction_reference,paid_on,submitted_by) SELECT c.id,?,?,?,?,? FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id WHERE l.id=? AND (?=1 OR l.assigned_employee_id=?) AND l.status NOT IN ('lost','closed') AND ?<=c.total_minor-COALESCE((SELECT SUM(amount_minor) FROM crm_booking_payments WHERE case_id=c.id AND status IN ('pending','verified')),0)").bind(b.amount_minor,b.mode,ref,date,actor,...scope,b.amount_minor)];
+ if(bytes)statements.push(db.prepare("INSERT INTO crm_booking_payment_evidence(payment_id,mime_type,image_data) SELECT p.id,?,? FROM crm_booking_payments p WHERE p.id=last_insert_rowid() AND changes()=1 AND p.transaction_reference=?").bind(mime,bytes,ref));
+ try{const result=await db.batch(statements);if(result[0].meta.changes!==1)return reply({success:false,message:"Booking unavailable or amount exceeds unallocated balance"},409);return reply({success:true,status:"pending"},201)}catch{return reply({success:false,message:"Payment could not be recorded; check duplicate reference"},409)}
+}
 // Authenticated booking acceptance; payment verification is a separate operation.
 export async function crmBookingsApi(request,env,identity){
+ const paymentRoute=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/booking\/payments$/);if(paymentRoute)return submitBookingPayment(request,env,identity,paymentRoute);
  const m=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/booking$/);
  if(!m)return null;
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});

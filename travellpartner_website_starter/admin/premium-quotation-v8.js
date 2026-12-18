@@ -1,5 +1,5 @@
 /* Local, dependency-free A4 quotation renderer. No customer data leaves the browser. */
-window.downloadPremiumQuotation=async function(doc,filename){
+window.downloadPremiumQuotationV8=async function(doc,filename){
  const W=1190,H=1684,M=92,B=1510,C={cream:"#f6f3ed",navy:"#10283b",gold:"#c9a66b",sage:"#55766b",ink:"#182733",white:"#ffffff"};
  const fontSources=[["Lato","400","../fonts/Lato-Regular.ttf"],["Lato","700","../fonts/Lato-Bold.ttf"],["DejaVu Serif","400","../fonts/DejaVuSerif.ttf"]];
  await Promise.all(fontSources.map(async ([family,weight,path])=>{const face=new FontFace(family,"url("+new URL(path,location.href).href+")",{weight});try{await face.load();document.fonts.add(face)}catch(e){throw new Error("V8 font unavailable: "+family+" "+weight)}}));

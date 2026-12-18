@@ -40,6 +40,8 @@ async function submitBookingPayment(request,env,identity,m){
 }
 // Authenticated booking acceptance; payment verification is a separate operation.
 export async function crmBookingsApi(request,env,identity){
+ const evidenceRoute=new URL(request.url).pathname.match(/^\/api\/admin\/crm\/leads\/(\d+)\/booking\/payments\/(\d+)\/evidence$/);
+ if(evidenceRoute){if(identity?.sub!=="admin")return new Response(null,{status:403});if(request.method!=="GET")return new Response(null,{status:405});const row=await env.DB.prepare("SELECT e.mime_type,e.image_data FROM crm_booking_payment_evidence e JOIN crm_booking_payments p ON p.id=e.payment_id JOIN crm_booking_cases c ON c.id=p.case_id WHERE c.lead_id=? AND p.id=?").bind(Number(evidenceRoute[1]),Number(evidenceRoute[2])).first();return row?new Response(new Uint8Array(row.image_data),{headers:{"Content-Type":row.mime_type,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}}):new Response(null,{status:404});}
  const listRoute=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/bookings$/);
  if(listRoute){
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
@@ -66,7 +68,8 @@ export async function crmBookingsApi(request,env,identity){
  if(!lead)return reply({success:false},404);
  if(request.method==="GET"){
  const booking=await db.prepare("SELECT b.*,COALESCE((SELECT SUM(amount_minor) FROM crm_booking_payments WHERE case_id=b.id AND status='verified'),0) AS received_minor FROM crm_booking_cases b JOIN crm_leads l ON l.id=b.lead_id WHERE l.id=? AND (?=1 OR l.assigned_employee_id=?)").bind(...scope).first();
- return reply({success:true,booking:booking?{...booking,balance_minor:booking.total_minor-booking.received_minor}:null});
+ const payments=booking?await db.prepare("SELECT p.id,p.amount_minor,p.mode,p.transaction_reference,p.paid_on,p.submitted_by,p.submitted_at,p.status,p.reviewed_by,p.reviewed_at,p.review_note,EXISTS(SELECT 1 FROM crm_booking_payment_evidence e WHERE e.payment_id=p.id) AS has_evidence FROM crm_booking_payments p JOIN crm_booking_cases c ON c.id=p.case_id JOIN crm_leads l ON l.id=c.lead_id WHERE c.id=? AND (?=1 OR l.assigned_employee_id=?) ORDER BY p.id DESC").bind(booking.id,admin?1:0,admin?null:identity.id).all():{results:[]};
+ return reply({success:true,booking:booking?{...booking,balance_minor:booking.total_minor-booking.received_minor}:null,payments:payments.results});
  }
  if(request.method!=="POST")return reply({success:false},405);
  const reader=request.body?.getReader();if(!reader)return reply({success:false},400);

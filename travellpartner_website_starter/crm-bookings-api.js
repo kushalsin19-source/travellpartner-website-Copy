@@ -40,6 +40,17 @@ async function submitBookingPayment(request,env,identity,m){
 }
 // Authenticated booking acceptance; payment verification is a separate operation.
 export async function crmBookingsApi(request,env,identity){
+ const listRoute=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/bookings$/);
+ if(listRoute){
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ const admin=listRoute[1]==="admin"&&identity?.sub==="admin",employee=listRoute[1]==="employee"&&identity?.role==="employee"&&!identity.must_change_password&&Number.isSafeInteger(identity.id)&&identity.permissions?.includes("bookings.manage_assigned");
+ if(!admin&&!employee)return reply({success:false},403);
+ if(request.method!=="GET")return reply({success:false},405);
+ const after=Number(new URL(request.url).searchParams.get("after")||0);if(!Number.isSafeInteger(after)||after<0)return reply({success:false},400);
+ const rows=await env.DB.prepare("SELECT c.id,c.lead_id,c.booking_code,c.total_minor,c.advance_required_minor,c.accepted_at,c.confirmed_at,l.customer_name,l.destination,l.travel_date,l.assigned_employee_id,q.title AS quotation_title,v.version,COALESCE(SUM(CASE WHEN p.status='verified' THEN p.amount_minor ELSE 0 END),0) AS received_minor,COALESCE(SUM(CASE WHEN p.status='pending' THEN p.amount_minor ELSE 0 END),0) AS pending_minor FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id JOIN crm_quotation_versions v ON v.id=c.quotation_version_id JOIN crm_quotations q ON q.id=v.quotation_id LEFT JOIN crm_booking_payments p ON p.case_id=c.id WHERE c.id>? AND (?=1 OR l.assigned_employee_id=?) GROUP BY c.id ORDER BY c.id LIMIT 101").bind(after,admin?1:0,admin?null:identity.id).all();
+ const bookings=rows.results.slice(0,100).map(x=>({...x,balance_minor:x.total_minor-x.received_minor,status:x.booking_code?(x.received_minor>=x.total_minor?"fully_paid":"confirmed"):(x.pending_minor>0?"verification_pending":"awaiting_advance")}));
+ return reply({success:true,bookings,next_after:rows.results.length>100?bookings.at(-1).id:null});
+ }
  const reviewRoute=new URL(request.url).pathname.match(/^\/api\/admin\/crm\/leads\/(\d+)\/booking\/payments\/(\d+)\/review$/);if(reviewRoute)return reviewBookingPayment(request,env,identity,reviewRoute);
  const paymentRoute=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/booking\/payments$/);if(paymentRoute)return submitBookingPayment(request,env,identity,paymentRoute);
  const m=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/booking$/);

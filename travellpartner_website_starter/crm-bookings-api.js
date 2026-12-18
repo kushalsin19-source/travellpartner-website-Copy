@@ -1,0 +1,36 @@
+// Authenticated booking acceptance; payment verification is a separate operation.
+export async function crmBookingsApi(request,env,identity){
+ const m=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/booking$/);
+ if(!m)return null;
+ const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
+ const admin=m[1]==="admin"&&identity?.sub==="admin";
+ const employee=m[1]==="employee"&&identity?.role==="employee"&&Number.isSafeInteger(identity.id)&&!identity.must_change_password&&identity.permissions?.includes("bookings.manage_assigned");
+ if(!admin&&!employee)return reply({success:false},403);
+ const id=Number(m[2]),db=env.DB,actor=admin?"admin":"employee:"+identity.id;
+ if(!Number.isSafeInteger(id)||id<1)return reply({success:false},400);
+ const scope=[id,admin?1:0,admin?null:identity.id];
+ const lead=await db.prepare("SELECT id,status FROM crm_leads WHERE id=? AND (?=1 OR assigned_employee_id=?)").bind(...scope).first();
+ if(!lead)return reply({success:false},404);
+ if(request.method==="GET"){
+ const booking=await db.prepare("SELECT b.*,COALESCE((SELECT SUM(amount_minor) FROM crm_booking_payments WHERE case_id=b.id AND status='verified'),0) AS received_minor FROM crm_booking_cases b JOIN crm_leads l ON l.id=b.lead_id WHERE l.id=? AND (?=1 OR l.assigned_employee_id=?)").bind(...scope).first();
+ return reply({success:true,booking:booking?{...booking,balance_minor:booking.total_minor-booking.received_minor}:null});
+ }
+ if(request.method!=="POST")return reply({success:false},405);
+ const reader=request.body?.getReader();if(!reader)return reply({success:false},400);
+ let raw="",size=0;const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+ let b;try{b=JSON.parse(raw)}catch{return reply({success:false},400)}
+ if(!b||!Number.isSafeInteger(b.version_id)||b.version_id<1||typeof b.acceptance_note!=="string"||!b.acceptance_note.trim()||b.acceptance_note.length>2000)return reply({success:false,message:"Select a quotation version and record customer acceptance"},400);
+ const v=await db.prepare("SELECT v.id,v.package_snapshot,v.selling_price_minor,v.currency FROM crm_quotation_versions v JOIN crm_quotations q ON q.id=v.quotation_id JOIN crm_leads l ON l.id=q.lead_id WHERE v.id=? AND l.id=? AND (?=1 OR l.assigned_employee_id=?) AND v.status IN ('draft','shared','accepted') AND l.status NOT IN ('confirmed','lost','closed')").bind(b.version_id,...scope).first();
+ if(!v)return reply({success:false,message:"Quotation version is unavailable for acceptance"},409);
+ const p=JSON.parse(v.package_snapshot),total=v.selling_price_minor,advance=p.payment?.advance_minor;
+ if(v.currency!=="INR"||!Number.isSafeInteger(total)||!Number.isSafeInteger(advance)||advance<1||advance>total)return reply({success:false,message:"Revise quotation to include a valid advance schedule"},400);
+ if(p.quotation_valid_until&&p.quotation_valid_until<new Date(Date.now()+19800000).toISOString().slice(0,10))return reply({success:false,message:"Quotation validity has expired"},409);
+ try{
+ const results=await db.batch([
+ db.prepare("INSERT INTO crm_booking_cases(lead_id,quotation_version_id,total_minor,advance_required_minor,accepted_by,acceptance_note) SELECT l.id,v.id,?,?,?,? FROM crm_leads l JOIN crm_quotations q ON q.lead_id=l.id JOIN crm_quotation_versions v ON v.quotation_id=q.id WHERE v.id=? AND l.id=? AND (?=1 OR l.assigned_employee_id=?) AND l.status NOT IN ('confirmed','lost','closed') AND v.status IN ('draft','shared','accepted') AND NOT EXISTS(SELECT 1 FROM crm_booking_cases WHERE lead_id=l.id)").bind(total,advance,actor,b.acceptance_note.trim(),v.id,...scope),
+ db.prepare("UPDATE crm_quotation_versions SET status='accepted' WHERE id=? AND EXISTS(SELECT 1 FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id WHERE c.quotation_version_id=? AND l.id=? AND (?=1 OR l.assigned_employee_id=?))").bind(v.id,v.id,...scope)
+ ]);
+ if(results[0].meta.changes!==1)return reply({success:false,message:"Booking case already exists or quotation changed"},409);
+ return reply({success:true,status:"awaiting_payment"},201);
+ }catch{return reply({success:false,message:"Could not record acceptance"},409)}
+}

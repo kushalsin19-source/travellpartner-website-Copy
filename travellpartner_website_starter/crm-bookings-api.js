@@ -5,17 +5,20 @@ async function reviewBookingPayment(request,env,identity,m){
  const reader=request.body?.getReader();if(!reader)return reply({success:false},400);
  let raw="",size=0;const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return reply({success:false},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
  let b;try{b=JSON.parse(raw)}catch{return reply({success:false},400)}
- if(!b||!["verified","rejected"].includes(b.status)||typeof b.note!=="string"||!b.note.trim()||b.note.length>2000||(b.status==="verified"&&b.receipt_checked!==true))return reply({success:false,message:"Record review note and confirm actual receipt for verification"},400);
+ if(!b||!["verified","rejected"].includes(b.status)||typeof b.note!=="string"||!b.note.trim()||b.note.length>2000||(b.status==="verified"&&b.receipt_checked!==true&&b.simulated!==true))return reply({success:false,message:"Record review note and confirm actual receipt for verification"},400);
  const lead=Number(m[1]),payment=Number(m[2]),db=env.DB;
  if(!Number.isSafeInteger(lead)||!Number.isSafeInteger(payment)||lead<1||payment<1)return reply({success:false},400);
- const code="TP-BK-"+lead.toString().padStart(6,"0"),note=b.note.trim()+" [review "+crypto.randomUUID()+"]";
+ const booking=await db.prepare("SELECT is_test FROM crm_booking_cases WHERE lead_id=?").bind(lead).first();
+ if(!booking)return reply({success:false},404);
+ if(b.status==="verified"&&(booking.is_test===1?(b.simulated!==true||b.receipt_checked===true):(b.receipt_checked!==true||b.simulated===true)))return reply({success:false,message:"Use the correct live or simulated verification mode"},400);
+ const code=(booking.is_test===1?"TP-TEST-":"TP-BK-")+lead.toString().padStart(6,"0"),note=b.note.trim()+" [review "+crypto.randomUUID()+"]";
  const reviewed="EXISTS(SELECT 1 FROM crm_booking_payments p JOIN crm_booking_cases c ON c.id=p.case_id WHERE p.id=? AND c.lead_id=? AND p.status='verified' AND p.review_note=?)";
  try{
  const result=await db.batch([
- db.prepare("UPDATE crm_booking_payments SET status=?,reviewed_by='admin',reviewed_at=CURRENT_TIMESTAMP,review_note=? WHERE id=? AND status='pending' AND case_id IN (SELECT c.id FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id WHERE l.id=? AND l.status NOT IN ('lost','closed'))").bind(b.status,note,payment,lead),
+ db.prepare("UPDATE crm_booking_payments SET status=?,reviewed_by='admin',reviewed_at=CURRENT_TIMESTAMP,review_note=? WHERE id=? AND status='pending' AND case_id IN (SELECT c.id FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id WHERE l.id=? AND l.status NOT IN ('lost','closed') AND c.is_test=?)").bind(b.status,note,payment,lead,booking.is_test),
  db.prepare("UPDATE crm_booking_cases SET booking_code=?,confirmed_at=CURRENT_TIMESTAMP WHERE lead_id=? AND booking_code IS NULL AND "+reviewed+" AND (SELECT COALESCE(SUM(amount_minor),0) FROM crm_booking_payments WHERE case_id=crm_booking_cases.id AND status='verified')>=advance_required_minor").bind(code,lead,payment,lead,note),
- db.prepare("INSERT INTO crm_lead_status_history(lead_id,old_status,new_status,actor) SELECT id,status,'confirmed','admin' FROM crm_leads WHERE id=? AND status NOT IN ('confirmed','lost','closed') AND "+reviewed+" AND EXISTS(SELECT 1 FROM crm_booking_cases WHERE lead_id=? AND booking_code IS NOT NULL)").bind(lead,payment,lead,note,lead),
- db.prepare("UPDATE crm_leads SET status='confirmed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status NOT IN ('confirmed','lost','closed') AND "+reviewed+" AND EXISTS(SELECT 1 FROM crm_booking_cases WHERE lead_id=? AND booking_code IS NOT NULL)").bind(lead,payment,lead,note,lead)
+ db.prepare("INSERT INTO crm_lead_status_history(lead_id,old_status,new_status,actor) SELECT id,status,'confirmed','admin' FROM crm_leads WHERE id=? AND status NOT IN ('confirmed','lost','closed') AND "+reviewed+" AND EXISTS(SELECT 1 FROM crm_booking_cases WHERE lead_id=? AND booking_code IS NOT NULL AND is_test=0)").bind(lead,payment,lead,note,lead),
+ db.prepare("UPDATE crm_leads SET status='confirmed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status NOT IN ('confirmed','lost','closed') AND "+reviewed+" AND EXISTS(SELECT 1 FROM crm_booking_cases WHERE lead_id=? AND booking_code IS NOT NULL AND is_test=0)").bind(lead,payment,lead,note,lead)
  ]);
  if(result[0].meta.changes!==1)return reply({success:false,message:"Payment already reviewed or unavailable"},409);
  return reply({success:true,status:b.status,booking_confirmed:result[1].meta.changes===1});
@@ -40,6 +43,8 @@ async function submitBookingPayment(request,env,identity,m){
 }
 // Authenticated booking acceptance; payment verification is a separate operation.
 export async function crmBookingsApi(request,env,identity){
+ const testRoute=new URL(request.url).pathname.match(/^\/api\/admin\/crm\/leads\/(\d+)\/booking\/test-mode$/);
+ if(testRoute){const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});if(identity?.sub!=="admin")return reply({success:false},403);if(request.method!=="PUT")return reply({success:false},405);const id=Number(testRoute[1]);if(!Number.isSafeInteger(id)||id<1)return reply({success:false},400);const result=await env.DB.prepare("UPDATE crm_booking_cases SET is_test=1 WHERE lead_id=? AND is_test=0 AND booking_code IS NULL AND NOT EXISTS(SELECT 1 FROM crm_booking_payments WHERE case_id=crm_booking_cases.id AND status='verified')").bind(id).run();return result.meta.changes===1?reply({success:true}):reply({success:false,message:"Only unconfirmed bookings without verified receipts can be classified as test"},409);}
  const evidenceRoute=new URL(request.url).pathname.match(/^\/api\/admin\/crm\/leads\/(\d+)\/booking\/payments\/(\d+)\/evidence$/);
  if(evidenceRoute){if(identity?.sub!=="admin")return new Response(null,{status:403});if(request.method!=="GET")return new Response(null,{status:405});const row=await env.DB.prepare("SELECT e.mime_type,e.image_data FROM crm_booking_payment_evidence e JOIN crm_booking_payments p ON p.id=e.payment_id JOIN crm_booking_cases c ON c.id=p.case_id WHERE c.lead_id=? AND p.id=?").bind(Number(evidenceRoute[1]),Number(evidenceRoute[2])).first();return row?new Response(new Uint8Array(row.image_data),{headers:{"Content-Type":row.mime_type,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}}):new Response(null,{status:404});}
  const listRoute=new URL(request.url).pathname.match(/^\/api\/(admin|employee)\/crm\/bookings$/);
@@ -49,7 +54,8 @@ export async function crmBookingsApi(request,env,identity){
  if(!admin&&!employee)return reply({success:false},403);
  if(request.method!=="GET")return reply({success:false},405);
  const after=Number(new URL(request.url).searchParams.get("after")||0);if(!Number.isSafeInteger(after)||after<0)return reply({success:false},400);
- const rows=await env.DB.prepare("SELECT c.id,c.lead_id,c.booking_code,c.total_minor,c.advance_required_minor,c.accepted_at,c.confirmed_at,l.customer_name,l.destination,l.travel_date,l.assigned_employee_id,q.title AS quotation_title,v.version,COALESCE(SUM(CASE WHEN p.status='verified' THEN p.amount_minor ELSE 0 END),0) AS received_minor,COALESCE(SUM(CASE WHEN p.status='pending' THEN p.amount_minor ELSE 0 END),0) AS pending_minor FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id JOIN crm_quotation_versions v ON v.id=c.quotation_version_id JOIN crm_quotations q ON q.id=v.quotation_id LEFT JOIN crm_booking_payments p ON p.case_id=c.id WHERE c.id>? AND (?=1 OR l.assigned_employee_id=?) GROUP BY c.id ORDER BY c.id LIMIT 101").bind(after,admin?1:0,admin?null:identity.id).all();
+ const test=new URL(request.url).searchParams.get("mode")==="test"?1:0;
+ const rows=await env.DB.prepare("SELECT c.id,c.is_test,c.lead_id,c.booking_code,c.total_minor,c.advance_required_minor,c.accepted_at,c.confirmed_at,l.customer_name,l.destination,l.travel_date,l.assigned_employee_id,q.title AS quotation_title,v.version,COALESCE(SUM(CASE WHEN p.status='verified' THEN p.amount_minor ELSE 0 END),0) AS received_minor,COALESCE(SUM(CASE WHEN p.status='pending' THEN p.amount_minor ELSE 0 END),0) AS pending_minor FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id JOIN crm_quotation_versions v ON v.id=c.quotation_version_id JOIN crm_quotations q ON q.id=v.quotation_id LEFT JOIN crm_booking_payments p ON p.case_id=c.id WHERE c.id>? AND c.is_test=? AND (?=1 OR l.assigned_employee_id=?) GROUP BY c.id ORDER BY c.id LIMIT 101").bind(after,test,admin?1:0,admin?null:identity.id).all();
  const bookings=rows.results.slice(0,100).map(x=>({...x,balance_minor:x.total_minor-x.received_minor,status:x.booking_code?(x.received_minor>=x.total_minor?"fully_paid":"confirmed"):(x.pending_minor>0?"verification_pending":"awaiting_advance")}));
  return reply({success:true,bookings,next_after:rows.results.length>100?bookings.at(-1).id:null});
  }

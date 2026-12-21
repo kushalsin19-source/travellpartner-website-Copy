@@ -270,6 +270,84 @@ function setupFilters() {
     addFilter(destination, destination);
   });
 }
+// Other is an enquiry action, not a catalogue destination.
+const OTHER_DESTINATION_VALUE = "__other_destination__";
+const OTHER_DESTINATION_LABEL = "Other destination";
+const OTHER_ENQUIRY_LABEL = "Other (enter destination)";
+
+function updateCustomDestinationSearch() {
+  const search = document.querySelector(".tp-search form");
+  const button = search?.querySelector("button");
+  if (!button) return;
+  if (!button.dataset.standardSearchLabel) button.dataset.standardSearchLabel = button.textContent;
+  button.textContent = search.elements.destination?.value === OTHER_DESTINATION_VALUE
+    ? "Request custom trip →"
+    : button.dataset.standardSearchLabel;
+}
+
+function openCustomDestinationEnquiry(search, fromSidebar = false) {
+  const enquiry = document.getElementById("enquiryForm");
+  const destination = enquiry?.elements.destination;
+  if (!destination) return;
+
+  // Carry over the trip preferences without submitting anything.
+  for (const name of ["month", "travellers"]) {
+    const value = search?.elements[name]?.value;
+    if (value && enquiry.elements[name]) enquiry.elements[name].value = value;
+  }
+  const duration = (fromSidebar && document.getElementById("tp-duration")?.value)
+    ? document.getElementById("tp-duration") : search?.elements.duration;
+  const message = enquiry.elements.message;
+  if (duration?.value && message) {
+    const label = duration.selectedOptions[0]?.textContent || duration.value;
+    const line = "Preferred duration: " + label;
+    const lines = message.value.split("\n").filter(item => !item.startsWith("Preferred duration:"));
+    message.value = [...lines, line].filter(item => item.trim()).join("\n");
+  }
+
+  // If the guest previously selected a listed destination, ask for the new one.
+  // Preserve any custom destination they have already typed.
+  const listed = [...(document.getElementById("tp-destinations")?.options || [])];
+  if (listed.some(option => option.value.toLowerCase() === destination.value.trim().toLowerCase()) ||
+      destination.value === OTHER_DESTINATION_VALUE) destination.value = "";
+  destination.placeholder = "Enter your preferred destination";
+  document.getElementById("contact")?.scrollIntoView({ block: "start" });
+  destination.focus({ preventScroll: true });
+}
+
+function setupCustomDestinationEnquiries() {
+  const search = document.querySelector(".tp-search form");
+  if (search?.elements.destination) {
+    search.elements.destination.addEventListener("change", updateCustomDestinationSearch);
+    search.addEventListener("submit", event => {
+      if (search.elements.destination.value !== OTHER_DESTINATION_VALUE) return;
+      event.preventDefault();
+      openCustomDestinationEnquiry(search);
+    });
+    updateCustomDestinationSearch();
+  }
+
+  const filter = document.getElementById("tp-destination");
+  if (filter) filter.addEventListener("change", () => {
+    if (filter.value !== OTHER_DESTINATION_VALUE) return;
+    // Reset the catalogue filter, then invite a custom enquiry.
+    filter.value = "";
+    openCustomDestinationEnquiry(search, true);
+  });
+
+  const destination = document.getElementById("enquiryForm")?.elements.destination;
+  if (destination && document.getElementById("tp-destinations")) {
+    const handleOther = () => {
+      if (destination.value !== OTHER_ENQUIRY_LABEL) return;
+      destination.value = "";
+      destination.placeholder = "Enter your preferred destination";
+      destination.focus();
+    };
+    destination.addEventListener("input", handleOther);
+    destination.addEventListener("change", handleOther);
+  }
+}
+
 // Populate destination choices from the full active public catalogue (not just featured cards).
 function refreshDestinationChoices(packages) {
   const available = new Map();
@@ -283,14 +361,19 @@ function refreshDestinationChoices(packages) {
   for (const select of document.querySelectorAll('.tp-search select[name="destination"], #tp-destination')) {
     const current = select.value || requested;
     const placeholder = [...select.options].find(option => option.value === "");
+    const isFilter = select.id === "tp-destination";
     select.replaceChildren(
       new Option(placeholder?.textContent || "All destinations", ""),
-      ...names.map(name => new Option(name, name))
+      ...names.map(name => new Option(name, name)),
+      new Option(isFilter ? "Other destination (custom enquiry)" : OTHER_DESTINATION_LABEL, OTHER_DESTINATION_VALUE)
     );
-    select.value = available.get(current.trim().toLowerCase()) || "";
+    select.value = current === OTHER_DESTINATION_VALUE && !isFilter
+      ? OTHER_DESTINATION_VALUE
+      : available.get(current.trim().toLowerCase()) || "";
   }
   const list = document.getElementById("tp-destinations");
-  if (list) list.replaceChildren(...names.map(name => new Option(name, name)));
+  if (list) list.replaceChildren(...names.map(name => new Option(name, name)), new Option(OTHER_ENQUIRY_LABEL, OTHER_ENQUIRY_LABEL));
+  updateCustomDestinationSearch();
 }
 
 // Load live packages from Cloudflare D1
@@ -407,7 +490,8 @@ if (enquiryForm) {
   });
 }
 
-// Initialise and load live packages
+// Initialise enquiry actions and load live packages
+setupCustomDestinationEnquiries();
 window.travellpartnerPackages = [];
 if (!grid.hidden && !grid.closest('[hidden]')) loadPackages();
 

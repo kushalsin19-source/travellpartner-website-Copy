@@ -270,6 +270,29 @@ function setupFilters() {
     addFilter(destination, destination);
   });
 }
+// Populate destination choices from the full active public catalogue (not just featured cards).
+function refreshDestinationChoices(packages) {
+  const available = new Map();
+  for (const p of packages) {
+    const name = String(p?.destination || "").trim();
+    const key = name.toLowerCase();
+    if (name && !available.has(key)) available.set(key, name);
+  }
+  const names = [...available.values()].sort((a, b) => a.localeCompare(b));
+  const requested = new URLSearchParams(window.location.search).get("destination") || "";
+  for (const select of document.querySelectorAll('.tp-search select[name="destination"], #tp-destination')) {
+    const current = select.value || requested;
+    const placeholder = [...select.options].find(option => option.value === "");
+    select.replaceChildren(
+      new Option(placeholder?.textContent || "All destinations", ""),
+      ...names.map(name => new Option(name, name))
+    );
+    select.value = available.get(current.trim().toLowerCase()) || "";
+  }
+  const list = document.getElementById("tp-destinations");
+  if (list) list.replaceChildren(...names.map(name => new Option(name, name)));
+}
+
 // Load live packages from Cloudflare D1
 async function loadPackages() {
   grid.innerHTML =
@@ -292,6 +315,8 @@ async function loadPackages() {
     }
 
     
+// Use all active packages to populate search and enquiry destination choices.
+refreshDestinationChoices(data.packages);
 const homepage = !!document.getElementById('destinationFilters') && !window.travellpartnerDestination && !window.tpApplyFilters;
 const featured = data.packages.filter(p => Number(p.featured) === 1);
 const visible = homepage ? (featured.length ? featured : data.packages).slice(0,6) : data.packages;

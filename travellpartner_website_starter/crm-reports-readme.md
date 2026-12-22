@@ -15,7 +15,7 @@ The reporting module adds one authenticated GET endpoint (/api/admin/crm/reports
 
 ## Boundaries
 
-Super Admin only. Employee endpoint is denied on the server; expired sessions clear page results and disable export. Report API runs SELECT/CTE statements in a single D1 batch. If data exceeds supported group/option limits it returns an explicit error rather than silently truncating totals. Narrow employee/destination filters if needed. The operational preview has its own disclosed 100-row limit. The finance schema migration is required after the Accounts & Finance release. Exports contain only data in the current response; no API write actions.
+Super Admin only. Employee endpoint is denied on the server; expired sessions clear page results and disable export. Report API runs SELECT/CTE statements in a single D1 batch. The daily trend merges two grouped results by date, keeping each compound SELECT within D1’s five-term limit; finance-only days remain visible. If data exceeds supported group/option limits it returns an explicit error rather than silently truncating totals. Narrow employee/destination filters if needed. The operational preview has its own disclosed 100-row limit. The finance schema migration is required after the Accounts & Finance release. Exports contain only data in the current response; no API write actions.
 
 ## Tests
 

@@ -1,3 +1,4 @@
+import {normalizeLeadDestination} from "./lead-destination-validation.js";
 import {crmProfitabilityApi} from "./crm-profitability-api.js";
 import {crmTravelDocumentsApi} from "./crm-travel-documents-api.js";
 import {crmFinanceApi} from "./crm-finance-api.js";
@@ -517,7 +518,7 @@ export default {
         const name = String(body.name || "").trim();
         const phone = String(body.phone || "").trim();
         const email = String(body.email || "").trim();
-        const destination = String(body.destination || "").trim();
+        const destination = normalizeLeadDestination(body.destination);
         const travelMonth = String(body.month || "").trim();
         const travellerChoice = String(body.travellers || "").trim();
         const message = String(body.message || "").trim();
@@ -526,6 +527,13 @@ export default {
           return cors(request, json({
             success: false,
             message: "Name and phone number are required"
+          }, 400));
+        }
+
+        if (!destination) {
+          return cors(request, json({
+            success: false,
+            message: "Please select or enter at least one destination."
           }, 400));
         }
 
@@ -572,7 +580,7 @@ export default {
           name,
           email || null,
           phone,
-          destination || null,
+          destination,
           travelMonth || null,
           travellers,
           finalMessage || null

@@ -1,3 +1,4 @@
+import {validateQuotationTravelDates} from "./crm-travel-date-check.js";
 import {validateFlightSnapshot} from "./crm-flight-snapshot.js";
 const PAYMENT_KEY="crm_payment_settings_v1";
 async function readPaymentSettings(db){
@@ -158,6 +159,8 @@ async function quotationVersions(request,env,identity){
  const transport=p.transportation??[];if(!Array.isArray(transport)||transport.length>100)throw Error("Invalid transportation records");
  snapshot.transportation=transport.map(t=>{const service=str(t.service,50,"service"),mode=str(t.mode,50,"mode"),from=str(t.from,254,"from"),to=str(t.to,254,"to"),date=t.date?day(t.date):"",vehicle=str(t.vehicle,100,"vehicle"),pickup_time=str(t.pickup_time,10,"pickup time");if(!["Airport pickup","Airport drop","Intercity transfer","Local sightseeing","Full-day disposal","Railway transfer","Other"].includes(service)||!["Private","Shared (SIC)","Self-arranged"].includes(mode)||!from||!to)throw Error("Enter valid transportation service, mode and route");if(pickup_time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(pickup_time))throw Error("Invalid pickup time");const vehicles=t.vehicles??1;if(!Number.isSafeInteger(vehicles)||vehicles<1||vehicles>100)throw Error("Invalid vehicle count");return {service,mode,from,to,date,vehicle,vehicles,pickup_time,notes:str(t.notes,2000,"notes")}});
  if(!snapshot.destination||!snapshot.duration)throw Error("Destination and duration required");
+ const dateReview=validateQuotationTravelDates(snapshot);
+ if(dateReview.errors.length)throw Error("Travel date consistency check: "+dateReview.errors.join(" | "));
  const pricing=p.pricing??{gst_rate:0,discount_minor:0};
  const rate=pricing.gst_rate,discount=pricing.discount_minor;
  if(![0,5].includes(rate)||!Number.isSafeInteger(discount)||discount<0||discount>land)throw Error("Invalid land discount or GST rate");
@@ -181,3 +184,4 @@ async function quotationVersions(request,env,identity){
  return row?reply({success:true,...row,selling_price_minor:total},201):reply({success:false,message:"Quotation changed or accepted; reload before revising"},409);
  }catch{return reply({success:false,message:"Unable to process quotation version"},500)}
 }
+

@@ -118,16 +118,36 @@ const qExtras=scope+`,refunds AS (
  FROM crm_finance_expenses x LEFT JOIN cases c ON c.case_id=x.case_id WHERE x.voided_at IS NULL AND ${expenseScope} AND ${period("x.paid_on")}
 )
 SELECT refunds.*,expense_totals.* FROM refunds CROSS JOIN expense_totals`;
+// D1 permits at most five SELECT terms per compound statement. Keep the
+// original five operational streams separate from the two finance streams.
 const qTrend=scope+`,events AS (
- SELECT ${localDay("created_at")} AS day,1 AS leads,0 AS quote_versions,0 AS bookings,0 AS booking_value_minor,0 AS receipts_minor,0 AS supplier_paid_minor,0 AS refunds_minor,0 AS expenses_minor FROM scoped
- UNION ALL SELECT ${localDay("v.created_at")},0,1,0,0,0,0,0,0 FROM crm_quotation_versions v JOIN crm_quotations q ON q.id=v.quotation_id JOIN scoped l ON l.id=q.lead_id
- UNION ALL SELECT ${localDay("confirmed_at")},0,0,1,total_minor,0,0,0,0 FROM cases WHERE confirmed=1
- UNION ALL SELECT p.paid_on,0,0,0,0,p.amount_minor,0,0,0 FROM crm_booking_payments p JOIN cases c ON c.case_id=p.case_id WHERE p.status='verified'
- UNION ALL SELECT p.paid_on,0,0,0,0,0,p.amount_minor,0,0 FROM crm_supplier_payments p JOIN crm_supplier_installments i ON i.id=p.installment_id JOIN crm_supplier_services s ON s.id=i.service_id JOIN cases c ON c.case_id=s.case_id WHERE c.confirmed=1 AND s.status!='voided' AND i.voided_at IS NULL AND p.voided_at IS NULL
- UNION ALL SELECT r.refunded_on,0,0,0,0,0,0,r.amount_minor,0 FROM crm_finance_refunds r JOIN cases c ON c.case_id=r.case_id WHERE r.voided_at IS NULL
- UNION ALL SELECT x.paid_on,0,0,0,0,0,0,0,x.amount_minor FROM crm_finance_expenses x LEFT JOIN cases c ON c.case_id=x.case_id WHERE x.voided_at IS NULL AND ${expenseScope}
+ SELECT ${localDay("created_at")} AS day,1 AS leads,0 AS quote_versions,0 AS bookings,0 AS booking_value_minor,0 AS receipts_minor,0 AS supplier_paid_minor FROM scoped
+ UNION ALL SELECT ${localDay("v.created_at")},0,1,0,0,0,0 FROM crm_quotation_versions v JOIN crm_quotations q ON q.id=v.quotation_id JOIN scoped l ON l.id=q.lead_id
+ UNION ALL SELECT ${localDay("confirmed_at")},0,0,1,total_minor,0,0 FROM cases WHERE confirmed=1
+ UNION ALL SELECT p.paid_on,0,0,0,0,p.amount_minor,0 FROM crm_booking_payments p JOIN cases c ON c.case_id=p.case_id WHERE p.status='verified'
+ UNION ALL SELECT p.paid_on,0,0,0,0,0,p.amount_minor FROM crm_supplier_payments p JOIN crm_supplier_installments i ON i.id=p.installment_id JOIN crm_supplier_services s ON s.id=i.service_id JOIN cases c ON c.case_id=s.case_id WHERE c.confirmed=1 AND s.status!='voided' AND i.voided_at IS NULL AND p.voided_at IS NULL
 )
-SELECT day,SUM(leads) AS leads,SUM(quote_versions) AS quote_versions,SUM(bookings) AS bookings,SUM(booking_value_minor) AS booking_value_minor,SUM(receipts_minor) AS receipts_minor,SUM(supplier_paid_minor) AS supplier_paid_minor,SUM(refunds_minor) AS refunds_minor,SUM(expenses_minor) AS expenses_minor FROM events WHERE ${period("day")} GROUP BY day ORDER BY day`;
+SELECT day,SUM(leads) AS leads,SUM(quote_versions) AS quote_versions,SUM(bookings) AS bookings,SUM(booking_value_minor) AS booking_value_minor,SUM(receipts_minor) AS receipts_minor,SUM(supplier_paid_minor) AS supplier_paid_minor FROM events WHERE ${period("day")} GROUP BY day ORDER BY day`;
+const qFinanceTrend=scope+`,finance_events AS (
+ SELECT r.refunded_on AS day,r.amount_minor AS refunds_minor,0 AS expenses_minor FROM crm_finance_refunds r JOIN cases c ON c.case_id=r.case_id WHERE r.voided_at IS NULL
+ UNION ALL SELECT x.paid_on,0,x.amount_minor FROM crm_finance_expenses x LEFT JOIN cases c ON c.case_id=x.case_id WHERE x.voided_at IS NULL AND ${expenseScope}
+)
+SELECT day,SUM(refunds_minor) AS refunds_minor,SUM(expenses_minor) AS expenses_minor FROM finance_events WHERE ${period("day")} GROUP BY day ORDER BY day`;
+const dailyKeys=["leads","quote_versions","bookings","booking_value_minor","receipts_minor","supplier_paid_minor","refunds_minor","expenses_minor"];
+function mergeTrend(activity,finance){
+ const byDay=new Map();
+ for(const rows of [activity,finance])for(const row of rows){
+  if(!byDay.has(row.day))byDay.set(row.day,{day:row.day,...Object.fromEntries(dailyKeys.map(key=>[key,0]))});
+  const merged=byDay.get(row.day);
+  for(const key of dailyKeys){
+   if(!Object.hasOwn(row,key))continue;
+   const n=merged[key]+row[key];
+   if(!Number.isSafeInteger(row[key])||!Number.isSafeInteger(n))throw Error("Unsafe daily numeric total");
+   merged[key]=n;
+  }
+ }
+ return [...byDay.values()].sort((a,b)=>a.day.localeCompare(b.day));
+}
 const tasks=["hotels","transport","driver","vouchers","briefing"];
 const status=k=>`COALESCE(json_extract(tasks,'$.${k}.status'),'pending')`;
 const resolved=k=>status(k)+" IN ('done','not_applicable')";
@@ -191,17 +211,19 @@ export async function crmReportsApi(request,env,identity){
  if((employee!==null&&(!/^\d+$/.test(rawEmployee)||!Number.isSafeInteger(employee)||employee<0))||destination.length>254)return fail("Invalid report filter.");
  try{
   const db=env.DB,bind=[from,to,employee,destination,today,dayPlus(today,7),dayPlus(today,30),now.toISOString()];
-  const result=await db.batch([qSales,qStatus,qFinance,qTrend,qOps,qUpcoming,qFollowups,qExtras].map(q=>db.prepare(q).bind(...bind)).concat([db.prepare(qDestinations),db.prepare(qEmployees)]));
-  const [sales,statuses,finance,trend,ops,upcoming,followups,extras,destinations,employees]=result.map(x=>x.results);
+  const result=await db.batch([qSales,qStatus,qFinance,qTrend,qFinanceTrend,qOps,qUpcoming,qFollowups,qExtras].map(q=>db.prepare(q).bind(...bind)).concat([db.prepare(qDestinations),db.prepare(qEmployees)]));
+  const [sales,statuses,finance,activityTrend,financeTrend,ops,upcoming,followups,extras,destinations,employees]=result.map(x=>x.results);
   if([sales,finance,destinations,employees].some(r=>r.length>2000))return fail("Reporting scope is too large for this view. Narrow the filters or contact support.",422);
   const salesSummary=totals(sales,salesKeys),financeSummary=totals(finance,financeKeys);
   return reply({success:true,filters:{from,to,employee,destination},generated_at:now.toISOString(),today,
    options:{destinations:destinations.map(d=>d.destination),employees},
    sales:{summary:{...salesSummary,cohort_conversion:conversion(salesSummary)},by_employee:group(sales,salesKeys,"employee").map(r=>({...r,cohort_conversion:conversion(r)})),by_destination:group(sales,salesKeys,"destination").map(r=>({...r,cohort_conversion:conversion(r)})),by_source:group(sales,salesKeys,"source").map(r=>({...r,cohort_conversion:conversion(r)})),statuses},
    finance:{summary:{...financeSummary,...extras[0],retained_current_minor:financeSummary.received_confirmed_minor+financeSummary.unconfirmed_received_minor-extras[0].refunds_current_minor},by_employee:group(finance,financeKeys,"employee"),by_destination:group(finance,financeKeys,"destination")},
-   trend,operations:{...ops[0],upcoming:upcoming.slice(0,100),upcoming_limited:upcoming.length>100},followups:followups[0]});
+   trend:mergeTrend(activityTrend,financeTrend),operations:{...ops[0],upcoming:upcoming.slice(0,100),upcoming_limited:upcoming.length>100},followups:followups[0]});
  }catch(e){
-  console.error("MIS query failed",{kind:/no such (?:table|column)/i.test(String(e?.message))?"missing_schema":"query_or_runtime"});
-  return fail("Reports could not be loaded. Check CRM database schema and try again.",503);
+  const message=String(e?.message);
+  const kind=/no such (?:table|column)/i.test(message)?"missing_schema":/too many terms in compound SELECT/i.test(message)?"query_limit":"query_or_runtime";
+  console.error("MIS query failed",{kind});
+  return fail(kind==="missing_schema"?"Reports could not be loaded. Check CRM database schema and try again.":kind==="query_limit"?"Reports could not be loaded due to a database query limit. Contact support.":"Reports could not be loaded. Please retry or contact support.",503);
  }
 }

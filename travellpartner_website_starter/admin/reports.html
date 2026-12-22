@@ -12,7 +12,7 @@
 <label>From<input id="from" type="date" required></label><label>To<input id="to" type="date" required></label>
 <label>Employee<select id="employee"><option value="">All employees</option></select></label><label>Destination<select id="destination"><option value="">All destinations</option></select></label>
 </div><div class="actions"><button type="submit" id="apply">Apply filters</button><button id="reset" type="button" class="secondary">Reset</button><button id="export" type="button" class="teal" disabled>Download Excel (.xlsx)</button><span id="applied" class="small muted"></span></div></form>
-<p class="footnote">The date range applies to events in the period. Current balances, open leads, follow-ups and trip readiness use all current eligible records matching the employee and destination.</p></section>
+<p class="footnote">The date range applies to period events. Current balances, open leads, follow-ups and trip readiness use all eligible records matching the employee and destination. General business expenses are included only when both filters are set to All.</p></section>
 <section id="workspace" hidden>
 <p id="scopeCaption" class="muted small"></p>
 <div id="topMetrics" class="kpis"></div>
@@ -37,20 +37,20 @@
 </section>
 <section id="employees" role="tabpanel" aria-labelledby="employeeTab" hidden>
 <section class="panel"><h2>Employee performance</h2><p class="small muted">Attributed to the current assigned employee, not historical ownership. Unassigned leads appear separately.</p><div id="employeeTable"></div></section>
-<section class="panel"><h2>Financial position by employee</h2><p class="small muted">All current confirmed bookings, plus verified receipt and supplier payment activity in the selected period.</p><div id="employeeFinance"></div></section></section>
+<section class="panel"><h2>Financial position by employee</h2><p class="small muted">Gross payment figures before refunds; for refund and non-supplier expense activity, apply an employee filter and open Financial summary.</p><div id="employeeFinance"></div></section></section>
 <section id="destinations" role="tabpanel" aria-labelledby="destinationTab" hidden>
 <section class="panel"><h2>Destination performance</h2><p class="small muted">Based on the destination recorded on the lead; case variants are grouped together.</p><div id="destinationTable"></div></section>
-<section class="panel"><h2>Financial position by destination</h2><div id="destinationFinance"></div></section></section>
+<section class="panel"><h2>Financial position by destination</h2><p class="small muted">Gross payment figures before refunds; filter the Financial summary for refund and expense activity.</p><div id="destinationFinance"></div></section></section>
 <section id="finance" role="tabpanel" aria-labelledby="financeTab" hidden>
 <h2 class="detail-heading">Cash activity in selected period</h2><div id="flowMetrics" class="kpis"></div>
 <h2 class="detail-heading">Current customer balances</h2><div id="customerMetrics" class="kpis"></div>
 <h2 class="detail-heading">Current supplier balances</h2><div id="supplierMetrics" class="kpis"></div>
-<section class="panel"><h2>Reviewed booking contribution</h2><p class="notice">Includes only confirmed live bookings with reviewed, confirmed supplier costs and matching recorded tax totals. This is an estimate before overheads, refunds and tax recoverability adjustments, not accounting profit.</p><div id="marginMetrics" class="kpis"></div><p id="marginNote" class="footnote"></p></section>
+<section class="panel"><h2>Reviewed booking contribution</h2><p class="notice">Includes only confirmed live bookings with no active recorded refunds, reviewed and confirmed supplier costs, and matching recorded tax totals. This is an estimate before non-supplier expenses, refunds and tax recoverability adjustments, not accounting profit.</p><div id="marginMetrics" class="kpis"></div><p id="marginNote" class="footnote"></p></section>
 </section>
 <section id="ops" role="tabpanel" aria-labelledby="opsTab" hidden>
 <h2 class="detail-heading">Current operations</h2><div id="opsMetrics" class="kpis"></div>
 <div class="split"><section class="panel"><h2>Pending operational tasks</h2><div id="taskBars" class="bar-list"></div></section><section class="panel"><h2>Trip stages</h2><div id="stageBars" class="bar-list"></div></section></div>
 <section class="panel"><h2>Upcoming departures · next 30 days</h2><p id="upcomingNote" class="small muted"></p><div id="upcomingTable"></div></section></section>
-<p class="footnote">Known dummy bookings and their linked leads and quotations are excluded. Leads without a test booking flag cannot be automatically identified as dummy records. Only currently verified customer payments and non-void supplier ledger entries are counted. The report is read-only and is not an accounting statement.</p>
+<p class="footnote">Known dummy bookings and their linked leads and quotations are excluded. Leads without a test booking flag cannot be automatically identified as dummy records. Only currently verified customer payments and non-void supplier ledger entries are counted. Refunds and non-supplier expenses are tracked separately. The original balance is not a revised amount due. The report is read-only and is not an accounting statement.</p>
 </section>
-</main><script src="reports-xlsx.js?v=20261222-1"></script><script src="reports.js?v=20261222-1"></script></body></html>
+</main><script src="reports-xlsx.js?v=20261222-1"></script><script src="reports.js?v=20261222-finance"></script></body></html>

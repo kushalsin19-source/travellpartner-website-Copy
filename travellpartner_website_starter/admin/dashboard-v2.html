@@ -153,6 +153,21 @@ header button{padding:8px 12px}
 @media(max-width:1100px){.health-metrics,.health-fin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.health-split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){.health{padding:12px}.health-metrics,.health-fin-grid{grid-template-columns:minmax(0,1fr)}.health-meta a{margin-left:0}.health-card strong{font-size:24px}.health-controls{width:100%;justify-content:space-between}}
 
+
+.profit-link{font-size:12px;font-weight:700;color:var(--teal);text-decoration:none}
+.profit-link:hover{text-decoration:underline}
+.profit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.profit-grid a{display:flex;flex-direction:column;min-width:0;border:1px solid #e1e8ef;border-radius:8px;padding:12px;text-decoration:none}
+.profit-grid a:hover{border-color:var(--teal)}
+.profit-grid a:last-child{border-top:3px solid var(--teal);padding-top:10px}
+.profit-grid span{font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
+.profit-grid strong{font-size:clamp(19px,1.8vw,26px);margin:8px 0 5px;overflow-wrap:anywhere;line-height:1.15;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.profit-grid strong.alert{color:#a13e28}
+.profit-grid small{margin-top:auto;font-size:11px;color:var(--muted);line-height:1.4}
+#profitStatus.error{color:#9d3731}
+@media(max-width:1260px){.profit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.profit-grid{grid-template-columns:minmax(0,1fr)}}
+
 </style>
 </head>
 <body>
@@ -173,6 +188,7 @@ header button{padding:8px 12px}
     <a href="suppliers.html">Supplier &amp; DMC management</a>
     <h2>Finance &amp; reporting</h2>
     <a href="accounts.html">Accounts &amp; finance</a>
+    <a href="profitability.html">Profitability &amp; P&amp;L</a>
     <a href="reports.html">MIS &amp; business reports</a>
     <h2>Website management</h2>
     <a href="packages.html">Holiday packages</a>
@@ -217,6 +233,21 @@ header button{padding:8px 12px}
       <a class="health-card" href="accounts.html"><span>Verified customer receipts</span><strong id="healthReceipts">—</strong><small>Payment dates in period</small></a>
       <a class="health-card" href="accounts.html"><span>Net recorded cash movement</span><strong id="healthCash">—</strong><small>After recorded payments, refunds and expenses; not profit</small></a>
     </div>
+    <section class="panel health-panel health-finance" aria-labelledby="profit-title">
+      <div class="section-head"><h3 id="profit-title">Profitability &amp; P&amp;L</h3><a id="profitReportLink" class="profit-link" href="profitability.html">Detailed profitability report →</a></div>
+      <p class="health-sub">Operational estimates for the selected period · not accounting profit</p>
+      <p id="profitStatus" role="status" aria-live="polite" class="health-sub">Loading profitability…</p>
+      <div id="profitData" hidden>
+        <div class="profit-grid">
+          <a href="profitability.html"><span>Confirmed booking contribution</span><strong id="profitConfirmed">—</strong><small id="profitConfirmedCoverage"></small></a>
+          <a href="profitability.html"><span>Completed trip contribution</span><strong id="profitCompleted">—</strong><small id="profitCompletedCoverage"></small></a>
+          <a href="profitability.html"><span>General business expenses</span><strong id="profitExpenses">—</strong><small>Paid in period</small></a>
+          <a href="profitability.html"><span>Estimated operating result</span><strong id="profitOperating">—</strong><small id="profitMargin"></small></a>
+        </div>
+        <p class="health-sub" id="profitNote"></p>
+      </div>
+    </section>
+
     <div class="health-split">
       <section class="panel health-panel">
         <h3>Sales funnel</h3><p class="health-sub">New leads from this period and their progress to date</p>
@@ -277,6 +308,7 @@ header button{padding:8px 12px}
       </div></section>
       <section class="panel"><h2>Finance &amp; reporting</h2><div class="link-list">
         <a href="accounts.html"><span>Accounts &amp; finance<small>Invoices, expenses and refunds</small></span><span class="arrow" aria-hidden="true">→</span></a>
+        <a href="profitability.html"><span>Profitability &amp; P&amp;L<small>Booking contribution and operating estimates</small></span><span class="arrow" aria-hidden="true">→</span></a>
         <a href="reports.html"><span>MIS &amp; business reports<small>Review sales and business performance</small></span><span class="arrow" aria-hidden="true">→</span></a>
       </div></section>
     </div>
@@ -331,6 +363,7 @@ const health = (() => {
  let authHeaders=null,controller=null,generation=0;
  function invalidate(){generation++;if(controller)controller.abort();controller=null;}
  function clear(){
+  clearProfit();
   $("healthData").hidden=true;
   for(const id of ids){$(id).textContent="";$(id).classList.remove("alert","negative");}
   for(const id of ["healthFunnel","healthDestinations","healthEmployees"])$(id).replaceChildren();
@@ -393,18 +426,57 @@ const health = (() => {
   funnel(s);performance("healthDestinations",d.sales.by_destination,"Destination");performance("healthEmployees",d.sales.by_employee,"Employee");
   $("healthData").hidden=false;notice("");
  }
+ function clearProfit(text="Loading profitability…",error=false){
+  $("profitData").hidden=true;
+  for(const id of ["profitConfirmed","profitCompleted","profitExpenses","profitOperating","profitConfirmedCoverage","profitCompletedCoverage","profitMargin","profitNote"]){$(id).textContent="";$(id).classList.remove("alert");}
+  const status=$("profitStatus");status.textContent=text;status.hidden=!text;status.classList.toggle("error",error);
+ }
+ async function fetchProfit(period,headers,signal){
+  try{
+   const r=await fetch(API+"/api/admin/crm/profitability?"+new URLSearchParams({...period,summary:"1"}),{headers,cache:"no-store",signal});
+   if(r.status===401||r.status===403)return {error:"Admin session expired or access denied. Sign in again.",unauthorized:true};
+   if(!r.ok)return {error:"Profitability unavailable. Open the detailed report or refresh after deployment."};
+   const d=await r.json();
+   if(!d?.success||d.filters?.from!==period.from||d.filters?.to!==period.to||!d.confirmed||!d.completed)throw Error("Unexpected profitability response");
+   for(const s of [d.confirmed,d.completed])if(!["count","reviewed_count","excluded_count","reviewed_contribution_minor"].every(k=>Number.isSafeInteger(s[k]))||s.reviewed_count+s.excluded_count!==s.count)throw Error("Incomplete costing coverage");
+   if(!Number.isSafeInteger(d.general_expenses_minor)||d.general_expenses_minor<0||!Number.isSafeInteger(d.undated_completed)||d.undated_completed<0||!Number.isSafeInteger(d.undated_confirmed)||d.undated_confirmed<0||(d.estimated_operating_result_minor!==null&&!Number.isSafeInteger(d.estimated_operating_result_minor))||(d.estimated_operating_margin!==null&&!Number.isFinite(d.estimated_operating_margin)))throw Error("Incomplete operating result");
+   return {data:d};
+  }catch(e){return {error:"Profitability could not be loaded. Refresh data to retry."};}
+ }
+ function renderProfit(result){
+  if(result.error){clearProfit(result.error,true);return;}
+  const d=result.data,s=d.confirmed,c=d.completed;
+  const v=s.reviewed_count?s.reviewed_contribution_minor:null,w=c.reviewed_count?c.reviewed_contribution_minor:null;
+  put("profitConfirmed",money(v),v<0);put("profitCompleted",money(w),w<0);put("profitExpenses",money(d.general_expenses_minor));put("profitOperating",money(d.estimated_operating_result_minor),d.estimated_operating_result_minor<0);
+  put("profitConfirmedCoverage",num(s.reviewed_count)+" of "+num(s.count)+" confirmed reviewed");
+  put("profitCompletedCoverage",num(c.reviewed_count)+" of "+num(c.count)+" completed reviewed");
+  put("profitMargin",d.estimated_operating_result_minor===null?"Result not yet available":"Operating margin: "+pct(d.estimated_operating_margin));
+  const explanations=[];
+  if(s.excluded_count)explanations.push(num(s.excluded_count)+" confirmed booking(s) need reconciliation.");
+  if(c.excluded_count||d.undated_completed)explanations.push(num(c.excluded_count)+" completed trip(s) need reconciliation; "+num(d.undated_completed)+" completed trip(s) have invalid/missing return dates across all time. Net estimate withheld.");
+  if(d.undated_confirmed)explanations.push(num(d.undated_confirmed)+" confirmed booking(s) have invalid dates.");
+  if(!c.count&&!d.general_expenses_minor&&!d.undated_completed)explanations.push("No completed trips or general expenses recorded in this period.");
+  explanations.push("Includes reviewed supplier costs and booking-linked expenses; refunded bookings need reconciliation. Current records, not accounting profit.");
+  put("profitNote",explanations.join(" "));
+  $("profitReportLink").href="profitability.html?"+new URLSearchParams({from:d.filters.from,to:d.filters.to});
+  $("profitData").hidden=false;$("profitStatus").hidden=true;
+ }
+
  async function load(headers=authHeaders){
   if(!headers)return;
   if(sessionStorage.getItem("travellpartner_admin_token")!==token){block("Session expired. Sign in again.");return;}
   invalidate();const requestId=generation;controller=new AbortController();const signal=controller.signal;
   authHeaders=headers;clear();$("healthPeriod").disabled=true;notice("Loading your business health…");
   const period=range($("healthPeriod").value);
+  const pendingProfit=fetchProfit(period,headers,signal);
   try{
    const r=await fetch(API+"/api/admin/crm/reports?"+new URLSearchParams(period),{headers,cache:"no-store",signal});
    if(requestId!==generation)return;
    if(r.status===401||r.status===403){authHeaders=null;throw Error("Admin session expired or access denied. Sign in again.");}
    if(!r.ok)throw Error("Business health is temporarily unavailable. Use Refresh data to retry.");
-   const d=validated(await r.json(),period);if(requestId===generation)render(d);
+   const d=validated(await r.json(),period);if(requestId!==generation)return;render(d);
+   const profit=await pendingProfit;if(requestId!==generation)return;
+   if(profit.unauthorized){block(profit.error);return;}renderProfit(profit);
   }catch(e){if(requestId===generation){clear();notice(e.message||"Unable to load business health.",true);}}
   finally{if(requestId===generation){controller=null;$("healthPeriod").disabled=!authHeaders;}}
  }

@@ -1,3 +1,4 @@
+import {normalizeLeadDestination} from "./lead-destination-validation.js";
 // Staged module: mount only with server-verified identity.
 const guestKeys=["adult_count","child_count","infant_count"];
 const guestTablePresent=async(db,name="crm_lead_guest_counts")=>Boolean(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(name).first());
@@ -50,6 +51,7 @@ export async function crmLeadsApi(request,env,identity){
  const fields=["customer_name","email","phone","destination","travel_date","message"];
  if(!b||fields.some(k=>b[k]!=null&&(typeof b[k]!=="string"||b[k].length>(k==="message"?4000:254))))return reply({success:false},400);
  if(!b.customer_name?.trim()||(!b.phone?.trim()&&!b.email?.trim()))return reply({success:false,message:"Name and contact required"},400);
+ const destination=normalizeLeadDestination(b.destination);if(!destination)return reply({success:false,message:"Please select or enter at least one destination."},400);
  if(b.travellers!=null&&(!Number.isSafeInteger(b.travellers)||b.travellers<1||b.travellers>10000))return reply({success:false},400);
  let guests;try{guests=guestBreakdown(b)}catch(e){return reply({success:false,message:e.message},400);}
 
@@ -62,7 +64,7 @@ export async function crmLeadsApi(request,env,identity){
  if(match)return reply({success:false,code:"POSSIBLE_REPEAT",message:"A matching customer contact already exists. Confirm this is a separate enquiry before creating it."},409);
  }
  const insert="INSERT INTO crm_leads(customer_name,email,phone,destination,travel_date,travellers,message,source,status,assigned_employee_id) VALUES(?,?,?,?,?,?,?,?,?,?)";
- const values=[b.customer_name.trim(),b.email?.trim()||null,b.phone?.trim()||null,b.destination?.trim()||null,b.travel_date?.trim()||null,guests?.total??b.travellers??null,b.message?.trim()||null,source,admin?"new":"assigned",admin?null:identity.id];
+ const values=[b.customer_name.trim(),b.email?.trim()||null,b.phone?.trim()||null,destination,b.travel_date?.trim()||null,guests?.total??b.travellers??null,b.message?.trim()||null,source,admin?"new":"assigned",admin?null:identity.id];
  if(guests){
   if(!await guestTablePresent(env.DB)||!await guestTablePresent(env.DB,"crm_lead_guest_ages"))return reply({success:false,message:"Guest breakdown database update is pending. Ask Super Admin to apply the guest counts and ages migration."},503);
   // Atomic batch: if the breakdown or age insert fails, the lead is not committed.

@@ -51,7 +51,7 @@ function handleError(e,detail=false){
 function upcoming(b,days){return !!b.start_date&&b.start_date>=now()&&b.start_date<=datePlus(days)&&!["completed","travelling"].includes(b.stage)}
 function renderList(){
   const soon=records.filter(x=>upcoming(x,7));
-  const stats=[["Confirmed trips",records.length],["Departing in 7 days",soon.length],["Pre-trip pending",records.filter(x=>!["completed","travelling"].includes(x.stage)&&x.pretrip_done<x.pretrip_total).length],["Travelling",records.filter(x=>x.stage==="travelling").length],["Completed",records.filter(x=>x.stage==="completed").length],["Outstanding customer payments",money(records.reduce((sum,b)=>sum+b.balance_minor,0))]];
+  const stats=[["Confirmed trips",records.length],["Departing in 7 days",soon.length],["Pre-trip pending",records.filter(x=>!["completed","travelling"].includes(x.stage)&&x.pretrip_done<x.pretrip_total).length],["Travelling",records.filter(x=>x.stage==="travelling").length],["Completed",records.filter(x=>x.stage==="completed").length],["Original customer balance (pre-refund)",money(records.reduce((sum,b)=>sum+b.balance_minor,0))]];
   $("metrics").replaceChildren();
   for(const [label,value] of stats){const card=node("div",undefined,"metric");card.append(node("span",label),node("strong",value));$("metrics").append(card);}
   const search=$("search").value.trim().toLowerCase(),stage=$("stageFilter").value,date=$("dateFilter").value,payment=$("paymentFilter").value;
@@ -128,10 +128,10 @@ function renderDetail(data){
   $("detailSubtitle").textContent=[b.destination,b.quotation_title+" · V"+b.version,b.assigned_employee||"Unassigned"].filter(Boolean).join(" | ");
   $("supplierDetailRow").hidden=employee;$("supplierDetailLink").href="suppliers.html?case="+encodeURIComponent(b.id);
   $("tripInfo").replaceChildren();
-  for(const [label,value] of [["Operations stage",STAGE[b.stage]],["Lead status",b.lead_status],["Package value",money(b.total_minor)],["Verified receipts",money(b.received_minor)],["Outstanding balance",money(b.balance_minor)]]){
+  for(const [label,value] of [["Operations stage",STAGE[b.stage]],["Lead status",b.lead_status],["Package value",money(b.total_minor)],["Verified receipts",money(b.received_minor)],["Original balance (pre-refund)",money(b.balance_minor)]]){
     const e=node("div");e.append(node("span",label,"muted small"),node("strong",value));$("tripInfo").append(e);
   }
-  $("paymentNotice").textContent=(b.balance_minor>0?"Customer balance outstanding: "+money(b.balance_minor)+". ":"Verified customer receipts cover the booked package. ")+(b.pending_minor>0?money(b.pending_minor)+" pending verification. ":"")+"Payment balances are read-only here; verify receipts in Booking management. Checklist completion does not change payment or booking status.";
+  $("paymentNotice").textContent=(b.balance_minor>0?"Original booking balance before refunds: "+money(b.balance_minor)+". ":"Gross verified receipts cover the original booking value before refunds. ")+"Confirm any recorded refunds with Super Admin before collection. "+(b.pending_minor>0?money(b.pending_minor)+" pending verification. ":"")+"Payment balances are read-only here; verify receipts in Booking management. Checklist completion does not change payment or booking status.";
   renderQuote(data.quotation);$("quoteDetails").open=false;
   $("startDate").value=op.start_date||"";$("endDate").value=op.end_date||"";$("internalNotes").value=op.internal_notes||"";
   for(const [key] of TASKS){taskInputs[key].select.value=op.tasks[key].status;taskInputs[key].notes.value=op.tasks[key].notes;}

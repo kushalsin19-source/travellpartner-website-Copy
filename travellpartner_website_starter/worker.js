@@ -1,3 +1,4 @@
+import {crmFinanceApi} from "./crm-finance-api.js";
 import {crmReportsApi} from "./crm-reports-api.js";
 import {crmSuppliersApi} from "./crm-suppliers-api.js";
 import {crmOperationsApi} from "./crm-operations-api.js";
@@ -268,7 +269,7 @@ export default {
         }
         if(!identity)return reply({success:false},401);
         if(identity.must_change_password)return reply({success:false},403);
-        const response=await crmLeadsApi(request,env,identity)||await crmLeadActions(request,env,identity)||await crmActivitiesApi(request,env,identity)||await crmQuotationsApi(request,env,identity)||await crmBookingsApi(request,env,identity)||await crmOperationsApi(request,env,identity)||await crmSuppliersApi(request,env,identity)||await crmReportsApi(request,env,identity);
+        const response=await crmLeadsApi(request,env,identity)||await crmLeadActions(request,env,identity)||await crmActivitiesApi(request,env,identity)||await crmQuotationsApi(request,env,identity)||await crmBookingsApi(request,env,identity)||await crmOperationsApi(request,env,identity)||await crmSuppliersApi(request,env,identity)||await crmReportsApi(request,env,identity)||await crmFinanceApi(request,env,identity);
         return response?cors(request,response):reply({success:false,message:"Not found"},404);
       }catch{return reply({success:false,message:"CRM unavailable"},503);}
     }

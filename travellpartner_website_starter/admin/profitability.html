@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Travellpartner | Profitability &amp; P&amp;L</title>
+<style>
+:root{--navy:#0b2d5b;--teal:#087c70;--gold:#d4af37;--bg:#f3f6fa;--border:#dce5ee;--muted:#52677c;--negative:#a13e28}
+*{box-sizing:border-box}body{margin:0;color:var(--navy);background:var(--bg);font:15px/1.5 Arial,sans-serif}[hidden]{display:none!important}
+header{background:var(--navy);color:white;padding:18px clamp(16px,3vw,36px);display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+header strong{letter-spacing:.7px;font-size:18px}header strong span{color:var(--gold)}header nav{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}header a{color:white}
+main{max-width:1440px;margin:0 auto;padding:clamp(16px,3vw,34px)}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.2;margin:0 0 8px}h2{font-size:19px;margin:0 0 9px;line-height:1.3}h3{font-size:16px;line-height:1.3;margin:0 0 8px}p{color:var(--muted);margin:5px 0 12px}
+button,input,select{font:inherit}button{cursor:pointer;background:var(--navy);color:white;border:1px solid var(--navy);border-radius:7px;padding:9px 14px;font-weight:600}button:disabled{opacity:.5;cursor:default}button.secondary{background:white;color:var(--navy);border-color:#b7c8db}
+a{color:var(--teal)}a:hover{text-decoration:underline}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.panel{background:white;border:1px solid var(--border);border-radius:12px;padding:20px;margin:0 0 14px;min-width:0}.controls{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}.controls label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}
+input,select{min-width:0;border:1px solid #bfccda;border-radius:7px;padding:9px;background:white;color:var(--navy);font-size:14px}
+.notice{background:#e8f1fa;border:1px solid #d0e2f4;border-radius:8px;padding:11px 14px;font-size:13px;color:var(--navy);margin:14px 0}.notice.error{background:#fff3f1;border-color:#f1d3ce;color:#9d3731}.note{font-size:12px;color:var(--muted);line-height:1.5}
+.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.summary-grid>.panel{margin-bottom:14px}
+.summary-heading{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline}.coverage{font-size:12px;color:var(--muted);font-weight:600}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{min-width:0;border:1px solid #e0e8f0;border-radius:9px;padding:13px;display:flex;flex-direction:column}.metric span{font-size:12px;color:var(--muted);line-height:1.35;font-weight:600}.metric strong{font-size:clamp(20px,2.3vw,27px);line-height:1.2;margin:8px 0 0;letter-spacing:-.4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.metric strong.negative,.negative{color:var(--negative)}.metric.main{border-top:3px solid var(--teal)}.metric small{font-size:11px;color:var(--muted);margin-top:4px}
+.reconcile{font-size:12px;background:#fff8e7;border:1px solid #f2e4b8;color:#745420;padding:10px;border-radius:7px;margin-top:12px}.reconcile a{color:inherit}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px 9px;text-align:left;vertical-align:top;border-bottom:1px solid #e2e9f0}th{color:#445b75;background:#eaf1f8;font-size:12px;white-space:normal}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}tr:last-child td{border-bottom:0}.detail-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.detail-tables>.panel{margin-bottom:14px}
+.book-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}.book-controls label{display:grid;font-size:12px;color:var(--muted);gap:4px}.book-controls input{width:min(100%,280px)}.pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px;font-size:12px;color:var(--muted)}
+.status-text{font-size:12px;max-width:190px}.status-text.pending{color:#8d5a20}.selected-basis{font-weight:600;color:var(--navy)}.empty{padding:16px 0;color:var(--muted);font-size:13px}
+.month-trend{display:grid;gap:7px;margin:12px 0}.trend-row{display:grid;grid-template-columns:85px minmax(0,1fr) minmax(70px,auto);gap:8px;align-items:center;font-size:12px}.trend-track{display:grid;grid-template-columns:1fr 1fr;background:#edf3f8;border-radius:4px;height:12px;overflow:hidden}.trend-half{display:flex;justify-content:flex-start}.trend-half:first-child{justify-content:flex-end;border-right:1px solid #b6c5d4}.trend-fill{height:100%;background:var(--teal)}.trend-fill.loss{background:#b85a42}.trend-row strong{text-align:right;font-variant-numeric:tabular-nums}
+.chart-legend{font-size:11px;color:var(--muted);margin:0}
+@media(max-width:1050px){.detail-tables{grid-template-columns:1fr}}
+@media(max-width:760px){.summary-grid{grid-template-columns:1fr}main{padding:16px}.panel{padding:14px}.controls label{flex:1 1 135px}.controls button{flex:1}.trend-row{grid-template-columns:68px minmax(0,1fr) auto}}
+@media(max-width:420px){.metrics{grid-template-columns:1fr}.book-controls label,.book-controls input,.book-controls select{width:100%}}
+</style></head>
+<body>
+<header><strong>TRAVELL<span>PARTNER</span> · CRM</strong><nav aria-label="Workspace navigation"><a href="dashboard-v2.html">← Admin dashboard</a><a href="reports.html">MIS reports</a><a href="accounts.html">Accounts &amp; finance</a><a href="suppliers.html">Supplier costing</a></nav></header>
+<main>
+<h1>Profitability &amp; P&amp;L</h1>
+<p>Review confirmed-booking estimates and completed-trip operating results using your recorded CRM finances.</p>
+<div class="notice">Operational estimates, not statutory or accounting profit and loss. Figures reflect the latest recorded costs and expenses, not historical month-end snapshots.</div>
+<form id="filters" class="panel controls">
+<label>Reporting period<select id="preset"><option value="month">This month to date</option><option value="previous">Previous month</option><option value="90">Last 90 days</option><option value="6months">Last 6 months</option><option value="12months">Last 12 months</option><option value="custom">Custom dates</option></select></label>
+<label>From (IST)<input id="from" type="date" required></label><label>To (IST)<input id="to" type="date" required></label>
+<label>Detail breakdown<select id="basis"><option value="confirmed">Confirmed bookings</option><option value="completed">Completed trips</option></select></label>
+<button id="apply" type="submit">Apply filters</button>
+</form>
+<p id="message" class="notice" role="status" aria-live="polite">Checking admin session…</p>
+<div id="workspace" hidden>
+<p id="range" class="note"></p>
+<div class="summary-grid">
+<section class="panel"><div class="summary-heading"><h2>Confirmed-booking estimate</h2><span id="confirmedCoverage" class="coverage"></span></div><p class="note">Bookings confirmed in the selected period · reviewed costs and taxes only.</p><div id="confirmedMetrics" class="metrics"></div><div id="confirmedIssues" class="reconcile" hidden></div></section>
+<section class="panel"><div class="summary-heading"><h2>Completed-trip operating result</h2><span id="completedCoverage" class="coverage"></span></div><p class="note">Trips marked completed with a return date in the selected period · all recorded direct costs, less general expenses paid in period.</p><div id="completedMetrics" class="metrics"></div><div id="completedIssues" class="reconcile" hidden></div></section>
+</div>
+<section class="panel"><h2>Month-on-month operating result</h2><p class="note">Completed-trip cohorts and general expenses paid in each selected month. First and last months may be partial; incomplete months have no net estimate.</p><p class="chart-legend">Negative result ← zero → positive result</p><div id="trend" class="month-trend"></div><div class="table-wrap" id="monthly"></div></section>
+<section class="panel"><h2>General business expenses</h2><p class="note">Paid expenses not linked to a booking, in the selected date range. Booking-linked expenses are already deducted from their reviewed booking contribution.</p><div id="expenses" class="table-wrap"></div></section>
+<div class="summary-heading"><h2>Profitability breakdown</h2><p id="basisLabel" class="note selected-basis"></p></div>
+<div class="detail-tables">
+<section class="panel"><h3>Destination-wise profitability</h3><div id="destinations" class="table-wrap"></div></section>
+<section class="panel"><h3>Employee-wise profitability</h3><p class="note">Uses current lead assignment, not historic ownership.</p><div id="employees" class="table-wrap"></div></section>
+</div>
+<section class="panel"><h2>Booking-wise profitability</h2><div class="book-controls">
+<label>Search booking, destination or employee<input id="search" type="search" placeholder="Search booking or destination"></label>
+<label>Sort<select id="sort"><option value="highest">Highest contribution margin first</option><option value="lowest">Lowest contribution margin first</option><option value="value">Highest booking value first</option></select></label>
+<label>Costing status<select id="status"><option value="all">All bookings</option><option value="reviewed">Reviewed estimate</option><option value="incomplete">Needs reconciliation</option></select></label>
+</div><div id="bookings" class="table-wrap"></div><div class="pagination"><button id="prev" type="button" class="secondary">Previous</button><span id="page"></span><button id="next" type="button" class="secondary">Next</button></div>
+</section>
+<details class="panel"><summary>How profitability is calculated</summary><p>Net sales are the accepted booking amount minus recorded GST and TCS. Gross profit estimate subtracts recorded non-void supplier costs. Reviewed contribution also subtracts non-void booking-linked expenses, regardless of their payment date. To qualify, a booking must be live, confirmed, INR, have consistent accepted quotation totals, reviewed supplier costing, at least one non-void service, no planned services, and no recorded active refund.</p><p>Completed-trip operating result subtracts paid general business expenses from reviewed contribution on trips marked completed, grouped by recorded return date. If any completed case is unreconciled or has no valid return date, the period's net estimate is withheld. Refunded cases require contractual and tax reconciliation; they are not treated as pure revenue deductions. This estimate does not account for unrecorded costs or accruals, tax recoverability, or other adjustments. Test bookings are excluded. No artificial profit is inserted when records are absent.</p></details>
+</div>
+</main>
+<script src="profitability.js" defer></script>
+</body></html>

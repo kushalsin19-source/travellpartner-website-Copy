@@ -13,7 +13,7 @@
 <body>
 <header>
 <div class="brand">TRAVELL<span>PARTNER</span> · CRM</div>
-<nav aria-label="Workspace"><a id="backHome" href="dashboard-v2.html">← Admin dashboard</a><a id="backBookings" href="bookings.html">Booking management</a></nav>
+<nav aria-label="Workspace"><a id="backHome" href="dashboard-v2.html">← Admin dashboard</a><a id="backBookings" href="bookings.html">Booking management</a><a id="supplierLink" href="suppliers.html" hidden>Supplier management</a></nav>
 </header>
 <main>
 <div class="heading-row"><div><h1>Post-booking operations</h1><p class="muted">Manage confirmed live bookings from supplier confirmations through customer feedback.</p></div></div>
@@ -37,7 +37,7 @@
 <p id="detailMessage" role="status" hidden></p>
 <div id="detailBody" hidden>
 <div class="trip-info" id="tripInfo"></div>
-<div class="info small" id="paymentNotice"></div>
+<div class="info small" id="paymentNotice"></div><p id="supplierDetailRow" hidden style="margin-top:12px"><a id="supplierDetailLink" class="action secondary" href="suppliers.html">Open supplier ledger for this booking →</a></p>
 <details class="detail-block" id="quoteDetails"><summary>Accepted quotation — travel details</summary><div id="quoteContext" class="quote-section"></div></details>
 <form id="operationForm">
 <div class="dates">
@@ -55,6 +55,6 @@
 </section>
 </section>
 </main>
-<script src="operations.js?v=20261221-1" defer></script>
+<script src="operations.js?v=20261222-suppliers" defer></script>
 </body>
 </html>

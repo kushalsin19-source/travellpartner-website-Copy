@@ -1,14 +1,24 @@
 // Staged module: mount only with server-verified identity.
 const guestKeys=["adult_count","child_count","infant_count"];
-const guestTablePresent=async db=>Boolean(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='crm_lead_guest_counts'").first());
+const guestTablePresent=async(db,name="crm_lead_guest_counts")=>Boolean(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(name).first());
+function guestAges(value,count,max,label){
+ if(value==null)return [];
+ if(!Array.isArray(value))throw Error(label+" must be an array");
+ if(!value.length)return [];
+ if(value.length!==count||value.some(age=>age!==null&&(!Number.isSafeInteger(age)||age<0||age>max)))throw Error("Provide "+count+" "+label.toLowerCase()+" (0–"+max+", or leave an individual age unknown)");
+ return value.some(age=>age!==null)?value:[];
+}
 function guestBreakdown(b){
- if(!guestKeys.some(key=>b[key]!=null))return null;
+ if(!guestKeys.some(key=>b[key]!=null)){
+  if(b.child_ages!=null||b.infant_ages!=null)throw Error("Enter guest counts before recording ages");
+  return null;
+ }
  const counts=guestKeys.map(key=>b[key]??0);
  if(counts.some(n=>!Number.isSafeInteger(n)||n<0||n>10000))throw Error("Enter non-negative whole numbers for adults, children and infants");
  const total=counts.reduce((sum,n)=>sum+n,0);
  if(total<1||total>10000)throw Error("Total guests must be between 1 and 10000");
  if(b.travellers!=null&&b.travellers!==total)throw Error("Total travellers must equal adults + children + infants");
- return {counts,total};
+ return {counts,total,childAges:guestAges(b.child_ages,counts[1],17,"Child ages in years"),infantAges:guestAges(b.infant_ages,counts[2],23,"Infant ages in months")};
 }
 export async function crmLeadsApi(request,env,identity){
  const path=new URL(request.url).pathname;
@@ -24,10 +34,11 @@ export async function crmLeadsApi(request,env,identity){
  const url=new URL(request.url),after=Number(url.searchParams.get("after")||0);
  if(!Number.isSafeInteger(after)||after<0)return reply({success:false},400);
  const hasGuestTable=await guestTablePresent(env.DB);
- const fields=hasGuestTable?"l.*,g.adult_count,g.child_count,g.infant_count":"l.*";
- const from=hasGuestTable?"crm_leads l LEFT JOIN crm_lead_guest_counts g ON g.lead_id=l.id":"crm_leads l";
+ const hasAges=hasGuestTable&&await guestTablePresent(env.DB,"crm_lead_guest_ages");
+ const fields=(hasGuestTable?"l.*,g.adult_count,g.child_count,g.infant_count":"l.*")+(hasAges?",a.child_ages_json,a.infant_ages_json":"");
+ const from=(hasGuestTable?"crm_leads l LEFT JOIN crm_lead_guest_counts g ON g.lead_id=l.id":"crm_leads l")+(hasAges?" LEFT JOIN crm_lead_guest_ages a ON a.lead_id=l.id":"");
  const rows=await env.DB.prepare("SELECT "+fields+" FROM "+from+" WHERE l.id>?"+(admin?"":" AND l.assigned_employee_id=?")+" ORDER BY l.id LIMIT 101").bind(...(admin?[after]:[after,identity.id])).all();
- const leads=rows.results.slice(0,100);
+ const leads=rows.results.slice(0,100).map(({child_ages_json,infant_ages_json,...lead})=>({...lead,child_ages:child_ages_json?JSON.parse(child_ages_json):null,infant_ages:infant_ages_json?JSON.parse(infant_ages_json):null}));
  return reply({success:true,leads,next:rows.results.length>100?leads[99].id:null});
  }
  if(request.method!=="POST")return reply({success:false},405);
@@ -53,12 +64,14 @@ export async function crmLeadsApi(request,env,identity){
  const insert="INSERT INTO crm_leads(customer_name,email,phone,destination,travel_date,travellers,message,source,status,assigned_employee_id) VALUES(?,?,?,?,?,?,?,?,?,?)";
  const values=[b.customer_name.trim(),b.email?.trim()||null,b.phone?.trim()||null,b.destination?.trim()||null,b.travel_date?.trim()||null,guests?.total??b.travellers??null,b.message?.trim()||null,source,admin?"new":"assigned",admin?null:identity.id];
  if(guests){
-  if(!await guestTablePresent(env.DB))return reply({success:false,message:"Guest breakdown database update is pending. Ask Super Admin to apply the guest counts migration."},503);
-  // Atomic batch: if the breakdown insert fails, the new lead is not committed.
-  const result=await env.DB.batch([
+  if(!await guestTablePresent(env.DB)||!await guestTablePresent(env.DB,"crm_lead_guest_ages"))return reply({success:false,message:"Guest breakdown database update is pending. Ask Super Admin to apply the guest counts and ages migration."},503);
+  // Atomic batch: if the breakdown or age insert fails, the lead is not committed.
+  const statements=[
     env.DB.prepare(insert).bind(...values),
     env.DB.prepare("INSERT INTO crm_lead_guest_counts(lead_id,adult_count,child_count,infant_count) VALUES(last_insert_rowid(),?,?,?)").bind(...guests.counts)
-  ]);
+  ];
+  if(guests.childAges.length||guests.infantAges.length)statements.push(env.DB.prepare("INSERT INTO crm_lead_guest_ages(lead_id,child_ages_json,infant_ages_json) VALUES(last_insert_rowid(),?,?)").bind(JSON.stringify(guests.childAges),JSON.stringify(guests.infantAges)));
+  const result=await env.DB.batch(statements);
   return reply({success:true,id:result[0].meta.last_row_id},201);
  }
  const row=await env.DB.prepare(insert+" RETURNING id").bind(...values).first();

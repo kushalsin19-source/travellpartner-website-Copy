@@ -43,7 +43,7 @@ function setup(role="admin"){
     }
     return response(details());
   };
-  const context=vm.createContext({window:{addEventListener(){}},document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},location:{href:"https://test.invalid/operations.html"+(role==="employee"?"?role=employee&case=1":"")},sessionStorage:{getItem:key=>key==="travellpartner_"+role+"_token"?"local-test-"+role:null},Date,Intl,URL,confirm:()=>true,fetch,console});
+  const context=vm.createContext({window:{addEventListener(){}},document:{getElementById:id=>elements[id],createElement:tag=>new Element(tag)},location:{href:"https://test.invalid/operations.html"+(role==="employee"?"?role=employee&case=1":"")},sessionStorage:{getItem:key=>key==="travellpartner_"+role+"_token"?"local-test-"+role:null},Date,Intl,URL,URLSearchParams,confirm:()=>true,fetch,console});
   vm.runInContext(script,context);
   return {context,elements,$:id=>elements[id],run:code=>vm.runInContext(code,context),saveCount:()=>saves,fail:()=>{failNext=true},deny:()=>{deny=true}};
 }
@@ -56,7 +56,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
  x.$("paymentFilter").value="due";x.$("paymentFilter").dispatch("change");assert.equal(x.$("rows").children.length,1);
  x.$("clear").onclick();x.$("rows").children[0].children.at(-1).children[0].onclick();await flush();
  assert.equal(x.$("detailBody").hidden,false);assert.match(x.$("detailTitle").textContent,/TP-BK-000001/);
- assert.match(x.$("paymentNotice").textContent,/read-only/);
+ assert.match(x.$("paymentNotice").textContent,/read-only/);assert.match(x.$("travelDocumentsDetailLink").href,/travel-documents.html\?case=1/);
  assert.ok(x.$("quoteContext").children.some(c=>c.children.some(d=>d.textContent.includes("Test hotel"))));
  x.run('taskInputs.hotels.select.value="done";taskInputs.hotels.notes.value="HTL-123"');
  x.$("operationForm").dispatch("input");assert.equal(x.$("preTripProgress").textContent,"1 / 5");assert.equal(x.$("unsaved").hidden,false);
@@ -69,6 +69,6 @@ const flush=()=>new Promise(r=>setImmediate(r));
  x.deny();await x.run("load()");
  assert.equal(x.$("workspace").hidden,true);assert.equal(x.$("detailBody").hidden,true);assert.equal(x.$("internalNotes").value,"");assert.equal(x.$("rows").children.length,0);
  const y=setup("employee");await flush();await flush();
- assert.equal(y.$("listScope").textContent,"Only trips assigned to you.");assert.equal(y.$("rows").children.length,1);assert.equal(y.$("detailBody").hidden,false);assert.match(y.$("backHome").href,/employee/);
+ assert.equal(y.$("listScope").textContent,"Only trips assigned to you.");assert.equal(y.$("rows").children.length,1);assert.equal(y.$("detailBody").hidden,false);assert.match(y.$("backHome").href,/employee/);assert.match(y.$("travelDocumentsDetailLink").href,/role=employee/);
  console.log("PASS: list, filters, detail, quotation, task inputs, save, history, save conflict, revoked access cleanup, employee route, deep link.");
 })().catch(e=>{console.error(e);process.exitCode=1});

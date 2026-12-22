@@ -26,10 +26,10 @@
 <label>Search booking<input id="search" type="search" placeholder="Booking ID, customer, destination or employee"></label>
 <label>Operations stage<select id="stageFilter"><option value="">All stages</option><option value="not_started">Not started</option><option value="preparing">Preparing</option><option value="ready">Checklist complete</option><option value="travelling">Travelling</option><option value="completed">Completed</option></select></label>
 <label>Departure<select id="dateFilter"><option value="">All dates</option><option value="soon">Next 7 days</option><option value="month">Next 30 days</option><option value="past">Past dates</option><option value="missing">Date not set</option></select></label>
-<label>Payment<select id="paymentFilter"><option value="">All balances</option><option value="due">Outstanding</option><option value="paid">Fully paid</option></select></label>
+<label>Payment<select id="paymentFilter"><option value="">All balances</option><option value="due">Original balance outstanding</option><option value="paid">Original value collected</option></select></label>
 <button id="clear" class="secondary">Clear filters</button>
 </div>
-<div class="table-wrap"><table><thead><tr><th>Booking / customer</th><th>Destination</th><th>Travel dates</th><th>Assigned to</th><th>Stage</th><th>Pre-trip tasks</th><th>Outstanding</th><th></th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty" hidden></p></div>
+<div class="table-wrap"><table><thead><tr><th>Booking / customer</th><th>Destination</th><th>Travel dates</th><th>Assigned to</th><th>Stage</th><th>Pre-trip tasks</th><th>Original balance (pre-refund)</th><th></th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty" hidden></p></div>
 <p id="count" class="muted small" style="margin:12px 0 0"></p>
 </section>
 <section class="panel" id="detail" aria-labelledby="detailTitle" hidden>
@@ -55,6 +55,6 @@
 </section>
 </section>
 </main>
-<script src="operations.js?v=20261222-suppliers" defer></script>
+<script src="operations.js?v=20261222-finance" defer></script>
 </body>
 </html>

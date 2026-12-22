@@ -29,7 +29,7 @@ function setDirty(value){dirty=value;$("unsaved").hidden=!value;}
 function canDiscard(){return !saving&&(!dirty||confirm("Discard unsaved checklist changes?"))}
 function clearDetail(){
   serial++;current=null;setDirty(false);$("detail").hidden=true;$("detailBody").hidden=true;
-  $("detailTitle").textContent="Booking checklist";$("detailSubtitle").textContent="";$("paymentNotice").textContent="";
+  $("detailTitle").textContent="Booking checklist";$("detailSubtitle").textContent="";$("paymentNotice").textContent="";$("supplierDetailRow").hidden=true;
   for(const id of ["quoteContext","history","tripInfo"])$(id).replaceChildren();
   for(const id of ["startDate","endDate","internalNotes"])$(id).value="";
   for(const {select,notes} of Object.values(taskInputs)){select.value="pending";notes.value="";}
@@ -126,6 +126,7 @@ function renderDetail(data){
   const b=data.booking,op=data.operation;current={id:b.id,revision:op.revision};
   $("detailTitle").textContent=b.booking_code+" — "+(b.customer_name||"Customer");
   $("detailSubtitle").textContent=[b.destination,b.quotation_title+" · V"+b.version,b.assigned_employee||"Unassigned"].filter(Boolean).join(" | ");
+  $("supplierDetailRow").hidden=employee;$("supplierDetailLink").href="suppliers.html?case="+encodeURIComponent(b.id);
   $("tripInfo").replaceChildren();
   for(const [label,value] of [["Operations stage",STAGE[b.stage]],["Lead status",b.lead_status],["Package value",money(b.total_minor)],["Verified receipts",money(b.received_minor)],["Outstanding balance",money(b.balance_minor)]]){
     const e=node("div");e.append(node("span",label,"muted small"),node("strong",value));$("tripInfo").append(e);
@@ -156,6 +157,7 @@ async function save(e){
   }catch(err){handleError(err,true);}
   finally{saving=false;$("save").disabled=false;$("reloadDetail").disabled=false;$("close").disabled=false;$("refresh").disabled=false;}
 }
+$("supplierLink").hidden=employee;
 if(employee){$("backHome").href="../employee/";$("backHome").textContent="← Employee workspace";$("backBookings").href="../employee/bookings.html";$("backBookings").textContent="My bookings";}
 buildTasks();
 for(const id of ["search","stageFilter","dateFilter","paymentFilter"])$(id).addEventListener(id==="search"?"input":"change",renderList);

@@ -17,7 +17,7 @@ function fixture(){
  CREATE TABLE crm_quotation_versions(id INTEGER PRIMARY KEY,quotation_id INTEGER,version INTEGER,package_snapshot TEXT,created_at TEXT);
  CREATE TABLE crm_followups(id INTEGER PRIMARY KEY,lead_id INTEGER,due_at TEXT,status TEXT);
  INSERT INTO employee_accounts VALUES(1,'Alex',1),(2,'Casey',0);`);
- for(const f of ["crm-booking-schema.sql","crm-booking-test-mode.sql","crm-operations-schema.sql","crm-suppliers-schema.sql"])sql.exec(schema(f));
+ for(const f of ["crm-booking-schema.sql","crm-booking-test-mode.sql","crm-operations-schema.sql","crm-suppliers-schema.sql","crm-finance-schema.sql"])sql.exec(schema(f));
  const lead=(id,dest,employee,created,status,source="manual",travel=day(2))=>sql.prepare("INSERT INTO crm_leads VALUES(?,?,?,?,?,?,?,?)").run(id,"Private guest "+id,dest,source,created,travel,employee,status);
  const quote=(id,leadId,created,snapshot={pricing:{gst_minor:500,tcs_minor:200,subtotal_minor:10500}},version=1)=>{if(version===1)sql.prepare("INSERT INTO crm_quotations VALUES(?,?,?,?)").run(leadId,leadId,"Quote",created);sql.prepare("INSERT INTO crm_quotation_versions VALUES(?,?,?,?,?)").run(id,leadId,version,JSON.stringify(snapshot),created)};
  const booking=(id,confirmed,isTest=0,code=confirmed?"TP-BK-"+id:null,version=id)=>sql.prepare("INSERT INTO crm_booking_cases(id,lead_id,quotation_version_id,total_minor,advance_required_minor,accepted_by,acceptance_note,accepted_at,confirmed_at,booking_code,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?)").run(id,id,version,10700,1000,"admin","test",utc(-15),confirmed,code,isTest);
@@ -104,4 +104,14 @@ test("non-integer JSON tax fields never produce a reviewed contribution",async()
  sql.prepare("UPDATE crm_quotation_versions SET package_snapshot=? WHERE id=1").run(JSON.stringify({pricing:{gst_minor:true,tcs_minor:200,subtotal_minor:10500}}));
  const {status,data:d}=await call();assert.equal(status,200);
  assert.equal(d.finance.summary.reviewed_count,0);assert.equal(d.finance.summary.unknown_tax_count,2);
+});
+test("MIS reconciles recorded refunds, linked expenses and general expense scope",async()=>{
+ const {call,sql}=fixture();
+ sql.prepare("INSERT INTO crm_finance_refunds(case_id,payment_id,amount_minor,refunded_on,mode,reference,reason,recorded_by) VALUES(?,?,?,?,?,?,?,?)").run(1,1,500,today,"upi","SYN-REF","Example","admin");
+ sql.prepare("INSERT INTO crm_finance_refunds(case_id,payment_id,amount_minor,refunded_on,mode,reference,reason,recorded_by) VALUES(?,?,?,?,?,?,?,?)").run(3,6,5000,today,"upi","TEST-REF","Example","admin");
+ const add=(case_id,ref,amt)=>sql.prepare("INSERT INTO crm_finance_expenses(case_id,category,payee,description,amount_minor,paid_on,mode,reference,recorded_by) VALUES(?,?,?,?,?,?,?,?,?)").run(case_id,"Office","Demo","Example",amt,today,"cash",ref,"admin");
+ add(null,"OFFICE",200);add(1,"BOOKING",300);add(3,"TEST",9999);
+ const {data:d}=await call();assert.equal(d.finance.summary.refunds_period_minor,500);assert.equal(d.finance.summary.refunds_current_minor,500);assert.equal(d.finance.summary.expenses_period_minor,500);assert.equal(d.finance.summary.unallocated_expenses_period_minor,200);assert.equal(d.finance.summary.retained_current_minor,13200);assert.equal(d.finance.summary.refunded_review_count,1);assert.equal(d.finance.summary.reviewed_count,0);
+ assert.equal(d.trend.reduce((n,r)=>n+r.refunds_minor,0),500);assert.equal(d.trend.reduce((n,r)=>n+r.expenses_minor,0),500);
+ const {data:x}=await call("&employee=1");assert.equal(x.finance.summary.expenses_period_minor,300);assert.equal(x.finance.summary.unallocated_expenses_period_minor,0);assert.equal(x.finance.summary.refunds_period_minor,500);
 });

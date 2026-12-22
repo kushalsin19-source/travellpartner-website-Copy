@@ -292,5 +292,33 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   sql.prepare("UPDATE crm_quotation_versions SET package_snapshot=? WHERE id=?").run(JSON.stringify(stored),v.id);
   await ec(booking,"POST",{version_id:v.id,acceptance_note:"Valid synthetic QA only"},201);
  });
+ await t.test("14. Guest breakdown migration, lead totals, scope and atomic creation",async()=>{
+  const before=sql.prepare("SELECT * FROM crm_leads ORDER BY id").all();
+  const family={customer_name:"QA Family",email:"family@example.invalid",destination:"Bali",travel_date:day(30),adult_count:2,child_count:1,infant_count:1};
+  const pending=await ec("leads","POST",family,503);assert.match(pending.message,/migration/);
+  assert.deepEqual(sql.prepare("SELECT * FROM crm_leads ORDER BY id").all(),before);
+  sql.exec(schema("crm-lead-guest-counts-schema.sql"));sql.exec(schema("crm-lead-guest-counts-schema.sql"));
+  assert.deepEqual(sql.prepare("SELECT * FROM crm_leads ORDER BY id").all(),before);
+  const legacy=(await crm("leads")).leads.find(x=>x.id===l);
+  assert.equal(legacy.travellers,2);assert.equal(legacy.adult_count,null);
+  const id=(await ec("leads","POST",{...family,travellers:4},201)).id;
+  const own=(await ec("leads")).leads.find(x=>x.id===id);
+  assert.equal(own.travellers,4);assert.equal(own.adult_count,2);assert.equal(own.child_count,1);assert.equal(own.infant_count,1);
+  const adminFamily=(await crm("leads","POST",{...family,customer_name:"Admin family",email:"family2@example.invalid",adult_count:2,child_count:2,infant_count:0},201)).id;
+  const fromAdmin=(await crm("leads")).leads.find(x=>x.id===adminFamily);
+  assert.equal(fromAdmin.travellers,4);assert.equal(fromAdmin.child_count,2);
+  assert.ok(!(await ec("leads")).leads.some(x=>x.id===adminFamily));
+  const count=sql.prepare("SELECT COUNT(*) AS n FROM crm_leads").get().n;
+  for(const invalid of [{adult_count:-1},{child_count:1.5},{infant_count:"1"},{travellers:5},{adult_count:10000},{adult_count:0,child_count:0,infant_count:0}]){
+   await ec("leads","POST",{...family,...invalid,confirm_repeat:true},400);
+  }
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM crm_leads").get().n,count);
+  sql.exec("CREATE TRIGGER guest_failure BEFORE INSERT ON crm_lead_guest_counts WHEN NEW.child_count=99 BEGIN SELECT RAISE(ABORT,'Local test forced guest insert rejection'); END;");
+  await ec("leads","POST",{...family,child_count:99,confirm_repeat:true},500);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM crm_leads").get().n,count);
+  sql.exec("DROP TRIGGER guest_failure");
+  assert.equal(sql.prepare("PRAGMA foreign_key_check").all().length,0);
+ });
  console.log("Worker API responses checked:",checks);
 });
+

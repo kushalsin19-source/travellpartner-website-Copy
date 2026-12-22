@@ -5,8 +5,9 @@ import {readFileSync} from "node:fs";
 import worker from "../worker.js";
 
 // All records in this test are synthetic, in memory; no network or production D1.
-// Core tables and enquiry capture trigger are reconstructed from API contract;
-// subsequent migrations are the actual repository SQL files.
+// Core CRM tables and enquiry capture trigger use live D1 schema supplied
+// 2026-12-22; subsequent migrations are actual repository SQL files.
+// destinations is a minimal fixture, not a production schema copy.
 const schema=n=>readFileSync(new URL("../"+n, import.meta.url),"utf8");
 const day=n=>new Date(Date.now()+19800000+n*86400000).toISOString().slice(0,10);
 const today=day(0),start=day(-3),end=today;
@@ -15,18 +16,47 @@ sql.exec("PRAGMA foreign_keys=ON");
 sql.exec(schema("employee-schema.sql"));
 sql.exec(schema("employee-login-limits.sql"));
 sql.exec(`
-CREATE TABLE enquiries(id INTEGER PRIMARY KEY, customer_name TEXT NOT NULL,email TEXT,phone TEXT,destination TEXT,travel_date TEXT,travellers INTEGER,message TEXT,status TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE site_settings(id INTEGER PRIMARY KEY,setting_key TEXT,setting_value TEXT);
+CREATE TABLE enquiries (   id INTEGER PRIMARY KEY AUTOINCREMENT,   customer_name TEXT NOT NULL,   email TEXT,   phone TEXT,   destination TEXT,   travel_date TEXT,   travellers INTEGER,   message TEXT,   status TEXT DEFAULT 'new',   created_at TEXT DEFAULT CURRENT_TIMESTAMP );
+CREATE TABLE site_settings (   id INTEGER PRIMARY KEY AUTOINCREMENT,   setting_key TEXT UNIQUE NOT NULL,   setting_value TEXT );
 CREATE TABLE destinations(id INTEGER PRIMARY KEY,name TEXT);
 INSERT INTO destinations VALUES(1,'Goa');
-CREATE TABLE crm_leads(id INTEGER PRIMARY KEY, enquiry_id INTEGER UNIQUE REFERENCES enquiries(id),customer_name TEXT NOT NULL,email TEXT,phone TEXT,destination TEXT,travel_date TEXT,travellers INTEGER,message TEXT,source TEXT NOT NULL DEFAULT 'manual',status TEXT NOT NULL DEFAULT 'new',assigned_employee_id INTEGER REFERENCES employee_accounts(id),created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TRIGGER capture_enquiry AFTER INSERT ON enquiries BEGIN INSERT INTO crm_leads(enquiry_id,customer_name,email,phone,destination,travel_date,travellers,message,source,status) VALUES(NEW.id,NEW.customer_name,NEW.email,NEW.phone,NEW.destination,NEW.travel_date,NEW.travellers,NEW.message,'website','new'); END;
-CREATE TABLE crm_lead_assignments(id INTEGER PRIMARY KEY,lead_id INTEGER REFERENCES crm_leads(id),employee_id INTEGER REFERENCES employee_accounts(id),actor TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE crm_lead_status_history(id INTEGER PRIMARY KEY,lead_id INTEGER REFERENCES crm_leads(id),old_status TEXT,new_status TEXT,actor TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE crm_lead_activities(id INTEGER PRIMARY KEY,lead_id INTEGER REFERENCES crm_leads(id),actor TEXT,activity_type TEXT,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE crm_followups(id INTEGER PRIMARY KEY,lead_id INTEGER REFERENCES crm_leads(id),employee_id INTEGER REFERENCES employee_accounts(id),due_at TEXT,notes TEXT,status TEXT DEFAULT 'pending',completed_at TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE crm_quotations(id INTEGER PRIMARY KEY,lead_id INTEGER NOT NULL REFERENCES crm_leads(id),title TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE crm_quotation_versions(id INTEGER PRIMARY KEY,quotation_id INTEGER NOT NULL REFERENCES crm_quotations(id),version INTEGER NOT NULL CHECK(version>0),revision_reason TEXT,package_snapshot TEXT NOT NULL,currency TEXT NOT NULL DEFAULT 'INR',selling_price_minor INTEGER NOT NULL CHECK(selling_price_minor>=0),status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','shared','revision_requested','superseded','accepted','rejected','expired')),created_by TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(quotation_id,version),CHECK(version=1 OR length(trim(coalesce(revision_reason,'')))>0));
+CREATE TABLE crm_leads (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ enquiry_id INTEGER UNIQUE REFERENCES enquiries(id),
+ customer_name TEXT NOT NULL, email TEXT, phone TEXT, destination TEXT, travel_date TEXT, travellers INTEGER, message TEXT,
+ source TEXT NOT NULL DEFAULT 'manual',
+ status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','assigned','contacted','requirement_collected','quotation_shared','revision_requested','negotiation','confirmed','on_hold','lost','closed')),
+ assigned_employee_id INTEGER REFERENCES employee_accounts(id),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TRIGGER crm_capture_enquiry AFTER INSERT ON enquiries BEGIN
+ INSERT INTO crm_leads(enquiry_id,customer_name,email,phone,destination,travel_date,travellers,message,source,status,created_at)
+ VALUES(NEW.id,NEW.customer_name,NEW.email,NEW.phone,NEW.destination,NEW.travel_date,NEW.travellers,NEW.message,'website',CASE WHEN NEW.status='new' OR NEW.status IS NULL THEN 'new' ELSE 'closed' END,coalesce(NEW.created_at,CURRENT_TIMESTAMP)) ON CONFLICT(enquiry_id) DO NOTHING;
+END;
+CREATE TABLE crm_followups (
+ id INTEGER PRIMARY KEY, lead_id INTEGER NOT NULL REFERENCES crm_leads(id), employee_id INTEGER REFERENCES employee_accounts(id), due_at TEXT NOT NULL, notes TEXT, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','completed','cancelled')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, completed_at TEXT
+);
+CREATE TABLE crm_lead_activities (
+ id INTEGER PRIMARY KEY, lead_id INTEGER NOT NULL REFERENCES crm_leads(id), actor TEXT NOT NULL, activity_type TEXT NOT NULL, notes TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE crm_lead_assignments (
+ id INTEGER PRIMARY KEY, lead_id INTEGER NOT NULL REFERENCES crm_leads(id), employee_id INTEGER REFERENCES employee_accounts(id), actor TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE crm_lead_status_history (
+ id INTEGER PRIMARY KEY, lead_id INTEGER NOT NULL REFERENCES crm_leads(id), old_status TEXT, new_status TEXT NOT NULL, actor TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE crm_quotations (
+ id INTEGER PRIMARY KEY, lead_id INTEGER NOT NULL REFERENCES crm_leads(id), title TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE crm_quotation_versions (
+ id INTEGER PRIMARY KEY, quotation_id INTEGER NOT NULL REFERENCES crm_quotations(id), version INTEGER NOT NULL CHECK(version>0), revision_reason TEXT, package_snapshot TEXT NOT NULL, currency TEXT NOT NULL DEFAULT 'INR', selling_price_minor INTEGER NOT NULL CHECK(selling_price_minor>=0), status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','shared','revision_requested','superseded','accepted','rejected','expired')), created_by TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(quotation_id,version), CHECK(version=1 OR length(trim(coalesce(revision_reason,'')))>0)
+);
+CREATE TABLE crm_quotation_shares (
+ id INTEGER PRIMARY KEY, lead_id INTEGER NOT NULL REFERENCES crm_leads(id), channel TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE crm_quotation_share_items (
+ share_id INTEGER NOT NULL REFERENCES crm_quotation_shares(id), version_id INTEGER NOT NULL REFERENCES crm_quotation_versions(id), PRIMARY KEY(share_id,version_id)
+);
 `);
 for(const f of ["crm-booking-schema.sql","crm-booking-test-mode.sql","crm-operations-schema.sql","crm-suppliers-schema.sql","crm-finance-schema.sql","crm-travel-documents-schema.sql"])sql.exec(schema(f));
 class Stmt{
@@ -219,6 +249,22 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   assert.equal(p1.flights.sectors.length,2);assert.equal(p1.pricing.flight_minor,5000000);
   assert.equal(p1.pricing.gst_minor,400000);assert.equal(p1.pricing.tcs_minor,268000);
   assert.equal(v.selling_price_minor,13668000);
+ });
+ await t.test("12. Live D1 enquiry trigger schema and constraints",()=>{
+  // Exercise the actual schema without polluting the integrated fixture.
+  sql.exec("SAVEPOINT trigger_check");
+  try{
+   const insert=sql.prepare("INSERT INTO enquiries(customer_name,status,created_at) VALUES(?,?,?) RETURNING id");
+   for(const [status,expected,date] of [["new","new","2026-12-01 12:34:56"],[null,"new",null],["closed","closed","2026-12-02 12:34:56"]]){
+    const enquiryId=insert.get("Synthetic Trigger Check",status,date).id;
+    const lead=sql.prepare("SELECT * FROM crm_leads WHERE enquiry_id=?").get(enquiryId);
+    assert.equal(lead.status,expected);assert.equal(lead.source,"website");
+    if(date)assert.equal(lead.created_at,date);else assert.ok(lead.created_at);
+    assert.equal(sql.prepare("SELECT count(*) AS n FROM crm_leads WHERE enquiry_id=?").get(enquiryId).n,1);
+   }
+   assert.throws(()=>sql.exec("UPDATE crm_leads SET status='invalid'"),/CHECK constraint failed/);
+   assert.throws(()=>sql.exec("INSERT INTO crm_followups(lead_id,due_at,status) VALUES("+l+",'2027-01-01','invalid')"),/CHECK constraint failed/);
+  } finally {sql.exec("ROLLBACK TO trigger_check; RELEASE trigger_check");}
  });
  console.log("Worker API responses checked:",checks);
 });

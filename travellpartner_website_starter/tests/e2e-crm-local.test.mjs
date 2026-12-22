@@ -292,9 +292,9 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   sql.prepare("UPDATE crm_quotation_versions SET package_snapshot=? WHERE id=?").run(JSON.stringify(stored),v.id);
   await ec(booking,"POST",{version_id:v.id,acceptance_note:"Valid synthetic QA only"},201);
  });
- await t.test("14. Guest breakdown migration, lead totals, scope and atomic creation",async()=>{
+ await t.test("14. Guest breakdown and child/infant ages, migration, scope and atomic creation",async()=>{
   const before=sql.prepare("SELECT * FROM crm_leads ORDER BY id").all();
-  const family={customer_name:"QA Family",email:"family@example.invalid",destination:"Bali",travel_date:day(30),adult_count:2,child_count:1,infant_count:1};
+  const family={customer_name:"QA Family",email:"family@example.invalid",destination:"Bali",travel_date:day(30),adult_count:2,child_count:1,infant_count:1,child_ages:[6],infant_ages:[14]};
   const pending=await ec("leads","POST",family,503);assert.match(pending.message,/migration/);
   assert.deepEqual(sql.prepare("SELECT * FROM crm_leads ORDER BY id").all(),before);
   sql.exec(schema("crm-lead-guest-counts-schema.sql"));sql.exec(schema("crm-lead-guest-counts-schema.sql"));
@@ -303,20 +303,27 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   assert.equal(legacy.travellers,2);assert.equal(legacy.adult_count,null);
   const id=(await ec("leads","POST",{...family,travellers:4},201)).id;
   const own=(await ec("leads")).leads.find(x=>x.id===id);
-  assert.equal(own.travellers,4);assert.equal(own.adult_count,2);assert.equal(own.child_count,1);assert.equal(own.infant_count,1);
-  const adminFamily=(await crm("leads","POST",{...family,customer_name:"Admin family",email:"family2@example.invalid",adult_count:2,child_count:2,infant_count:0},201)).id;
+  assert.equal(own.travellers,4);assert.equal(own.adult_count,2);assert.equal(own.child_count,1);assert.equal(own.infant_count,1);assert.deepEqual(own.child_ages,[6]);assert.deepEqual(own.infant_ages,[14]);
+  const adminFamily=(await crm("leads","POST",{...family,customer_name:"Admin family",email:"family2@example.invalid",adult_count:2,child_count:2,infant_count:0,child_ages:[8,null],infant_ages:[]},201)).id;
   const fromAdmin=(await crm("leads")).leads.find(x=>x.id===adminFamily);
-  assert.equal(fromAdmin.travellers,4);assert.equal(fromAdmin.child_count,2);
+  assert.equal(fromAdmin.travellers,4);assert.equal(fromAdmin.child_count,2);assert.deepEqual(fromAdmin.child_ages,[8,null]);assert.deepEqual(fromAdmin.infant_ages,[]);
   assert.ok(!(await ec("leads")).leads.some(x=>x.id===adminFamily));
   const count=sql.prepare("SELECT COUNT(*) AS n FROM crm_leads").get().n;
-  for(const invalid of [{adult_count:-1},{child_count:1.5},{infant_count:"1"},{travellers:5},{adult_count:10000},{adult_count:0,child_count:0,infant_count:0}]){
+  for(const invalid of [{adult_count:-1},{child_count:1.5},{infant_count:"1"},{travellers:5},{adult_count:10000},{adult_count:0,child_count:0,infant_count:0},{child_ages:[18]},{child_ages:[5,8]},{child_ages:["6"]},{infant_ages:[24]},{infant_ages:[1.2]},{child_ages:{age:5}}]){
    await ec("leads","POST",{...family,...invalid,confirm_repeat:true},400);
   }
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM crm_leads").get().n,count);
   sql.exec("CREATE TRIGGER guest_failure BEFORE INSERT ON crm_lead_guest_counts WHEN NEW.child_count=99 BEGIN SELECT RAISE(ABORT,'Local test forced guest insert rejection'); END;");
-  await ec("leads","POST",{...family,child_count:99,confirm_repeat:true},500);
+  await ec("leads","POST",{...family,child_count:99,child_ages:[],confirm_repeat:true},500);
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM crm_leads").get().n,count);
   sql.exec("DROP TRIGGER guest_failure");
+  sql.exec("CREATE TRIGGER guest_age_failure BEFORE INSERT ON crm_lead_guest_ages BEGIN SELECT RAISE(ABORT,'Local test forced age insert rejection'); END;");
+  await ec("leads","POST",{...family,confirm_repeat:true},500);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM crm_leads").get().n,count);
+  sql.exec("DROP TRIGGER guest_age_failure");
+  const noAgeId=(await ec("leads","POST",{...family,email:"noage@example.invalid",child_ages:[],infant_ages:[]},201)).id;
+  const noAge=(await ec("leads")).leads.find(x=>x.id===noAgeId);
+  assert.equal(noAge.child_count,1);assert.equal(noAge.child_ages,null);assert.equal(noAge.infant_ages,null);
   assert.equal(sql.prepare("PRAGMA foreign_key_check").all().length,0);
  });
  console.log("Worker API responses checked:",checks);

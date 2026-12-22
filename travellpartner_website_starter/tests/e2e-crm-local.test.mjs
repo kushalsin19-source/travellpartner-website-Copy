@@ -118,7 +118,7 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   const enquiry=await call("public/enquiries","POST",{name:"QA Guest",phone:"0000000001",email:"guest@example.invalid",destination:"Goa",month:start,travellers:"2 adults",message:"Synthetic trip"},null,201);
   const lead=(await crm("leads")).leads.find(x=>x.enquiry_id===enquiry.enquiryId);assert.ok(lead);l=lead.id;
   assert.equal(lead.source,"website");assert.equal(lead.travellers,2);
-  await crm("leads","POST",{customer_name:"Repeat",phone:"0000000001"},409);
+  await crm("leads","POST",{customer_name:"Repeat",phone:"0000000001",destination:"Goa"},409);
   await crm(lp()+"/assignment","PUT",{employee_id:emp});
   assert.equal((await ec("leads")).leads.length,1);
   assert.equal((await call("employee/crm/leads","GET",undefined,e2)).leads.length,0);
@@ -330,6 +330,29 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   const noAge=(await ec("leads")).leads.find(x=>x.id===noAgeId);
   assert.equal(noAge.child_count,1);assert.equal(noAge.child_ages,null);assert.equal(noAge.infant_ages,null);
   assert.equal(sql.prepare("PRAGMA foreign_key_check").all().length,0);
+ });
+ await t.test("15. Destination required for every new enquiry and manual lead",async()=>{
+  const count=table=>sql.prepare("SELECT COUNT(*) AS n FROM "+table).get().n;
+  const before=[count("enquiries"),count("crm_leads")];
+  const publicBase={name:"Destination QA",phone:"0000000951"};
+  const manualBase={customer_name:"Destination QA",phone:"0000000952",confirm_repeat:true};
+  for(const destination of [undefined,null,"","   ","Other"," OTHER destination ","Other (enter destination)","__other_destination__","Not decided","Anywhere","123","...",{},["Goa"]]){
+   await call("public/enquiries","POST",{...publicBase,destination},null,400);
+   await crm("leads","POST",{...manualBase,destination},400);
+   await ec("leads","POST",{...manualBase,destination},400);
+  }
+  assert.deepEqual([count("enquiries"),count("crm_leads")],before);
+  for(const destination of ["  Goa  ","Japan","Kashmir, Ladakh","दुबई"]){
+   const res=await call("public/enquiries","POST",{...publicBase,destination},null,201);
+   assert.equal(sql.prepare("SELECT destination FROM enquiries WHERE id=?").get(res.enquiryId).destination,destination.trim());
+   assert.equal(sql.prepare("SELECT destination FROM crm_leads WHERE enquiry_id=?").get(res.enquiryId).destination,destination.trim());
+   for(const create of [crm,ec]){
+    const {id}=await create("leads","POST",{...manualBase,destination},201);
+    assert.equal(sql.prepare("SELECT destination FROM crm_leads WHERE id=?").get(id).destination,destination.trim());
+   }
+  }
+  assert.equal(count("enquiries"),before[0]+4);
+  assert.equal(count("crm_leads"),before[1]+12);
  });
  console.log("Worker API responses checked:",checks);
 });

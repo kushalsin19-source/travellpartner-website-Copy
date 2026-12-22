@@ -1,3 +1,4 @@
+import {validateQuotationTravelDates} from "./crm-travel-date-check.js";
 async function reviewBookingPayment(request,env,identity,m){
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
  if(identity?.sub!=="admin")return reply({success:false},403);
@@ -85,6 +86,8 @@ export async function crmBookingsApi(request,env,identity){
  const v=await db.prepare("SELECT v.id,v.package_snapshot,v.selling_price_minor,v.currency FROM crm_quotation_versions v JOIN crm_quotations q ON q.id=v.quotation_id JOIN crm_leads l ON l.id=q.lead_id WHERE v.id=? AND l.id=? AND (?=1 OR l.assigned_employee_id=?) AND v.status IN ('draft','shared','accepted') AND l.status NOT IN ('confirmed','lost','closed')").bind(b.version_id,...scope).first();
  if(!v)return reply({success:false,message:"Quotation version is unavailable for acceptance"},409);
  const p=JSON.parse(v.package_snapshot),total=v.selling_price_minor,advance=p.payment?.advance_minor;
+ const dateReview=validateQuotationTravelDates(p);
+ if(dateReview.errors.length)return reply({success:false,message:"Travel date consistency check: "+dateReview.errors.join(" | ")},400);
  if(v.currency!=="INR"||!Number.isSafeInteger(total)||!Number.isSafeInteger(advance)||advance<1||advance>total)return reply({success:false,message:"Revise quotation to include a valid advance schedule"},400);
  if(p.quotation_valid_until&&p.quotation_valid_until<new Date(Date.now()+19800000).toISOString().slice(0,10))return reply({success:false,message:"Quotation validity has expired"},409);
  try{
@@ -96,4 +99,5 @@ export async function crmBookingsApi(request,env,identity){
  return reply({success:true,status:"awaiting_payment"},201);
  }catch{return reply({success:false,message:"Could not record acceptance"},409)}
 }
+
 

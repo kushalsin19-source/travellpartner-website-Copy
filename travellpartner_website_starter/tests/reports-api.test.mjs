@@ -49,7 +49,7 @@ function fixture(){
  sql.prepare("INSERT INTO crm_followups VALUES(?,?,?,?)").run(4,2,day(-3)+"T10:00:00Z","completed");
  class Statement{constructor(q,args=[]){this.q=q;this.args=args}bind(...args){return new Statement(this.q,args)}}
  let batches=0;
- const db={prepare:q=>new Statement(q),async batch(stmts){batches++;return stmts.map(s=>{assert.match(s.q,/^(WITH|SELECT)/);return {results:sql.prepare(s.q).all(...s.args)}})}};
+ const db={prepare:q=>new Statement(q),async batch(stmts){batches++;return stmts.map(s=>{assert.match(s.q,/^(WITH|SELECT)/);assert.ok((s.q.match(/\b(?:UNION(?: ALL)?|INTERSECT|EXCEPT)\b/gi)||[]).length<=4,"D1 compound SELECT term limit exceeded");return {results:sql.prepare(s.q).all(...s.args)}})}};
  const call=async(query="",identity=admin,role="admin",method="GET")=>{
   const res=await crmReportsApi(new Request("https://test.invalid/api/"+role+"/crm/reports?from="+day(-2)+"&to="+today+query,{method}),{DB:db},identity);
   return {status:res.status,data:await res.json()};
@@ -114,4 +114,30 @@ test("MIS reconciles recorded refunds, linked expenses and general expense scope
  const {data:d}=await call();assert.equal(d.finance.summary.refunds_period_minor,500);assert.equal(d.finance.summary.refunds_current_minor,500);assert.equal(d.finance.summary.expenses_period_minor,500);assert.equal(d.finance.summary.unallocated_expenses_period_minor,200);assert.equal(d.finance.summary.retained_current_minor,13200);assert.equal(d.finance.summary.refunded_review_count,1);assert.equal(d.finance.summary.reviewed_count,0);
  assert.equal(d.trend.reduce((n,r)=>n+r.refunds_minor,0),500);assert.equal(d.trend.reduce((n,r)=>n+r.expenses_minor,0),500);
  const {data:x}=await call("&employee=1");assert.equal(x.finance.summary.expenses_period_minor,300);assert.equal(x.finance.summary.unallocated_expenses_period_minor,0);assert.equal(x.finance.summary.refunds_period_minor,500);
+});
+
+
+test("daily trend remains complete for financial-only days, overlapping days and filtered views within D1 compound SELECT limit",async()=>{
+ const {sql,db}=fixture(),refundDate=day(-8),expenseDate=day(-7);
+ const refund=sql.prepare("INSERT INTO crm_finance_refunds(case_id,payment_id,amount_minor,refunded_on,mode,reference,reason,recorded_by,voided_at) VALUES(?,?,?,?,?,?,?,?,?)");
+ refund.run(1,1,500,refundDate,"upi","DAILY-REF","Synthetic","admin",null);
+ refund.run(1,1,900,expenseDate,"upi","VOID-REF","Synthetic","admin",utc(-1));
+ const expense=sql.prepare("INSERT INTO crm_finance_expenses(case_id,category,payee,description,amount_minor,paid_on,mode,reference,recorded_by,voided_at) VALUES(?,?,?,?,?,?,?,?,?,?)");
+ expense.run(null,"Office","Synthetic","General",200,expenseDate,"cash","GENERAL","admin",null);
+ expense.run(1,"Office","Synthetic","Direct",300,today,"cash","DIRECT","admin",null);
+ expense.run(3,"Office","Synthetic","Test",9999,expenseDate,"cash","TEST","admin",null);
+ expense.run(1,"Office","Synthetic","Void",9999,expenseDate,"cash","VOID","admin",utc(-1));
+ const call=async(filter="")=>{
+  const res=await crmReportsApi(new Request("https://test.invalid/api/admin/crm/reports?from="+day(-10)+"&to="+today+filter),{DB:db},admin);
+  const data=await res.json();assert.equal(res.status,200,JSON.stringify(data));return data;
+ };
+ const d=await call();
+ const rowFor=day=>d.trend.find(r=>r.day===day);
+ assert.deepEqual(rowFor(refundDate),{day:refundDate,leads:0,quote_versions:0,bookings:0,booking_value_minor:0,receipts_minor:0,supplier_paid_minor:0,refunds_minor:500,expenses_minor:0});
+ assert.deepEqual(rowFor(expenseDate),{day:expenseDate,leads:0,quote_versions:0,bookings:0,booking_value_minor:0,receipts_minor:0,supplier_paid_minor:0,refunds_minor:0,expenses_minor:200});
+ assert.equal(rowFor(today).expenses_minor,300);assert.ok(rowFor(today).receipts_minor>0);
+ assert.deepEqual(d.trend.map(r=>r.day),[...new Set(d.trend.map(r=>r.day))].sort());
+ for(const k of ["refunds","expenses"])assert.equal(d.trend.reduce((sum,r)=>sum+r[k+"_minor"],0),d.finance.summary[k+"_period_minor"]);
+ const f=await call("&employee=1");assert.equal(f.trend.some(r=>r.day===expenseDate),false);assert.equal(f.trend.find(r=>r.day===refundDate).refunds_minor,500);assert.equal(f.trend.find(r=>r.day===today).expenses_minor,300);
+ const empty=await call("&destination=Unknown");assert.deepEqual(empty.trend,[]);
 });

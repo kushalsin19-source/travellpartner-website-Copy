@@ -102,6 +102,57 @@ header button{padding:8px 12px}
 .panel{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Business health: report values stay separate from website inventory. */
+.health{background:#edf4f9;border:1px solid #dce5ee;border-radius:14px;padding:clamp(14px,2vw,24px)}
+.health-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.health-head h2{font-size:22px}
+.health-head p{font-size:13px;margin:4px 0}
+.health-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.health-controls label{font-size:12px;font-weight:600;color:var(--muted)}
+.health-controls select{border:1px solid #bfcedc;background:white;color:var(--navy);border-radius:7px;padding:9px 10px}
+#healthStatus{font-size:13px;margin:10px 0 0;overflow-wrap:anywhere}
+#healthStatus.error{color:#9d3731}
+.health-meta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:14px 0 10px}
+.health-meta a{margin-left:auto;font-weight:700;color:var(--teal);text-decoration:none}
+.health-meta a:hover{text-decoration:underline}
+.health-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.health-card{display:flex;flex-direction:column;min-width:0;background:white;border:1px solid var(--border);border-radius:10px;padding:15px;text-decoration:none}
+.health-card:hover{border-color:var(--teal)}
+.health-card span,.health-fin-grid span{font-size:13px;font-weight:600;color:var(--muted);line-height:1.35}
+.health-card strong,.health-fin-grid strong{font-size:clamp(22px,2.3vw,29px);line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.4px;margin:9px 0 5px;overflow-wrap:anywhere}
+.health-card small,.health-fin-grid small{font-size:11px;line-height:1.4;color:var(--muted);margin-top:auto}
+.health-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.health-panel{padding:16px;min-width:0}
+.health-panel h3{font-size:16px;line-height:1.35;margin:0;font-weight:700}
+.health-sub{font-size:12px;color:var(--muted);margin:4px 0 12px}
+.health-panel .section-head{margin:0 0 10px}
+.health-queue a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #edf2f6;text-decoration:none;font-size:13px}
+.health-queue a:last-child{border-bottom:none;padding-bottom:0}
+.health-queue a:hover{color:var(--teal)}
+.health-queue strong{min-width:36px;text-align:right;font-size:16px;flex-shrink:0}
+.health-queue strong.alert,.health-fin-grid strong.alert,.health-card strong.negative{color:#a13e28}
+.funnel-line{display:grid;grid-template-columns:minmax(0,105px) minmax(0,1fr) auto;align-items:center;gap:8px;margin:13px 0;font-size:12px}
+.funnel-track{background:#e4eef4;height:13px;border-radius:3px;overflow:hidden}
+.funnel-fill{height:100%;background:var(--teal);border-radius:3px}
+.funnel-line strong{font-variant-numeric:tabular-nums;text-align:right;min-width:26px}
+.health-finance{margin-bottom:12px}
+.health-fin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.health-fin-grid a{display:flex;min-width:0;flex-direction:column;padding:11px;border:1px solid #e1e8ef;border-radius:8px;text-decoration:none}
+.health-fin-grid a:hover{border-color:var(--teal)}
+.health-fin-grid strong{font-size:clamp(18px,1.8vw,24px)}
+.health-finance .health-sub{margin:12px 0 0}
+.health-table{overflow-x:auto}
+.health-table table{border-collapse:collapse;width:100%;font-size:12px}
+.health-table th,.health-table td{border-bottom:1px solid #e8eef4;padding:8px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.health-table th{font-size:11px;color:var(--muted);font-weight:600}
+.health-table tr:last-child td{border:0}
+.health-table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.health-table .empty{font-size:13px;color:var(--muted);margin:14px 0}
+.health-footnote{font-size:11px;color:var(--muted);line-height:1.45;margin:0}
+@media(max-width:1100px){.health-metrics,.health-fin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.health-split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.health{padding:12px}.health-metrics,.health-fin-grid{grid-template-columns:minmax(0,1fr)}.health-meta a{margin-left:0}.health-card strong{font-size:24px}.health-controls{width:100%;justify-content:space-between}}
+
 </style>
 </head>
 <body>
@@ -150,6 +201,64 @@ header button{padding:8px 12px}
 <div id="overviewPanel">
   <div class="bar"><div><h1>Business overview</h1><p>Manage enquiries, bookings and the Travellpartner website.</p></div><button class="button secondary" id="refresh">Refresh data</button></div>
   <p id="message" role="status" aria-live="polite">Checking admin session...</p>
+<section class="health block" aria-labelledby="health-heading">
+  <div class="health-head">
+    <div><h2 id="health-heading">Business health</h2><p>Sales performance, cash movement and operational priorities.</p></div>
+    <div class="health-controls"><label for="healthPeriod">Reporting period</label><select id="healthPeriod" disabled><option value="month">This month to date</option><option value="previous">Previous month</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
+  </div>
+  <p id="healthStatus" role="status" aria-live="polite">Sign in to view your business health.</p>
+  <div id="healthData" hidden>
+    <div class="health-meta"><span id="healthRange"></span><span id="healthUpdated"></span><a href="reports.html">Detailed MIS reports →</a></div>
+    <div class="health-metrics" aria-label="Sales and cash movement in selected period">
+      <a class="health-card" href="crm.html"><span>New leads</span><strong id="healthLeads">—</strong><small>Created in period</small></a>
+      <a class="health-card" href="bookings.html"><span>Confirmed bookings</span><strong id="healthBookings">—</strong><small>Confirmed in period</small></a>
+      <a class="health-card" href="reports.html"><span>Confirmed booking value</span><strong id="healthBookingValue">—</strong><small>Includes recorded taxes</small></a>
+      <a class="health-card" href="reports.html"><span>Lead conversion</span><strong id="healthConversion">—</strong><small>New leads converted to date</small></a>
+      <a class="health-card" href="accounts.html"><span>Verified customer receipts</span><strong id="healthReceipts">—</strong><small>Payment dates in period</small></a>
+      <a class="health-card" href="accounts.html"><span>Net recorded cash movement</span><strong id="healthCash">—</strong><small>After recorded payments, refunds and expenses; not profit</small></a>
+    </div>
+    <div class="health-split">
+      <section class="panel health-panel">
+        <h3>Sales funnel</h3><p class="health-sub">New leads from this period and their progress to date</p>
+        <div id="healthFunnel"></div><p class="health-sub" id="healthConversionNote"></p>
+      </section>
+      <section class="panel health-panel">
+        <h3>Action required</h3><p class="health-sub">Current workload · all dates</p>
+        <div class="health-queue">
+          <a href="crm.html"><span>Open leads</span><strong id="healthOpen">—</strong></a>
+          <a href="../followups.html"><span>Overdue follow-ups</span><strong id="healthOverdue" class="attention">—</strong></a>
+          <a href="../followups.html"><span>Follow-ups due today</span><strong id="healthDue">—</strong></a>
+          <a href="operations.html"><span>Departures in the next 7 days</span><strong id="healthDepartures">—</strong></a>
+          <a href="operations.html"><span>Trips with pre-trip tasks pending</span><strong id="healthPretrip">—</strong></a>
+        </div>
+      </section>
+    </div>
+    <section class="panel health-panel health-finance">
+      <div class="section-head"><h3>Current financial position</h3><p>All dates · not filtered by period</p></div>
+      <div class="health-fin-grid">
+        <a href="bookings.html"><span>Original customer balance</span><strong id="healthCustomerBalance">—</strong><small>Before refunds</small></a>
+        <a href="bookings.html"><span>Payments pending verification</span><strong id="healthPendingVerification">—</strong></a>
+        <a href="suppliers.html"><span>Supplier outstanding</span><strong id="healthSupplierOutstanding">—</strong></a>
+        <a href="suppliers.html"><span>Overdue supplier payments</span><strong id="healthSupplierOverdue" class="attention">—</strong></a>
+        <a href="suppliers.html"><span>Supplier payments due in 7 days</span><strong id="healthSupplierDue">—</strong></a>
+        <a href="reports.html"><span>Reviewed estimated contribution</span><strong id="healthContribution">—</strong><small id="healthMargin">—</small></a>
+      </div>
+      <p class="health-sub" id="healthReviewCoverage"></p>
+    </section>
+    <div class="health-split">
+      <section class="panel health-panel">
+        <h3>Top destinations</h3><p class="health-sub">Up to 5, ranked by confirmed bookings in period</p>
+        <div id="healthDestinations" class="health-table"></div>
+      </section>
+      <section class="panel health-panel">
+        <h3>Sales team performance</h3><p class="health-sub">Up to 5, ranked by confirmed bookings in period</p>
+        <div id="healthEmployees" class="health-table"></div>
+      </section>
+    </div>
+    <p class="health-footnote">Marked test bookings and their associated leads are excluded. Unmarked dummy leads may still appear. Sales and cash metrics reflect the selected period; current balances and workload are all-date snapshots.</p>
+  </div>
+</section>
+
   <section class="block" aria-labelledby="workflow-heading">
     <div class="section-head"><h2 id="workflow-heading">Sales &amp; booking workflow</h2></div>
     <div class="module-grid">
@@ -201,28 +310,129 @@ header button{padding:8px 12px}
 const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
 const token=sessionStorage.getItem("travellpartner_admin_token");
 const $=id=>document.getElementById(id);
-function logout(){sessionStorage.removeItem("travellpartner_admin_token");location.replace("index.html?next=dashboard-v2")}
+function logout(){health.block("Sign in to view your business health.");$("metrics").hidden=true;sessionStorage.removeItem("travellpartner_admin_token");location.replace("index.html?next=dashboard-v2")}
 $("logout").addEventListener("click",logout);
 $("menu").addEventListener("click",()=>{$("menu").setAttribute("aria-expanded",String($("sidebar").classList.toggle("open")))});
+// Read-only summary from the existing authenticated MIS endpoint.
+const health = (() => {
+ const ids=["healthLeads","healthBookings","healthBookingValue","healthConversion","healthReceipts","healthCash","healthOpen","healthOverdue","healthDue","healthDepartures","healthPretrip","healthCustomerBalance","healthPendingVerification","healthSupplierOutstanding","healthSupplierOverdue","healthSupplierDue","healthContribution","healthMargin","healthConversionNote","healthReviewCoverage","healthRange","healthUpdated"];
+ const money=n=>n===null?"—":new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2,minimumFractionDigits:0}).format(n/100);
+ const num=n=>n===null?"—":n.toLocaleString("en-IN");
+ const pct=n=>n===null?"—":n.toLocaleString("en-IN",{maximumFractionDigits:2})+"%";
+ const labelDate=d=>new Date(d+"T00:00:00Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+ const todayIST=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+ const plus=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+ function range(preset,today=todayIST()){
+  const first=today.slice(0,7)+"-01";
+  if(preset==="previous"){const to=plus(first,-1);return {from:to.slice(0,7)+"-01",to};}
+  if(preset==="30"||preset==="90")return {from:plus(today,1-Number(preset)),to:today};
+  return {from:first,to:today};
+ }
+ let authHeaders=null,controller=null,generation=0;
+ function invalidate(){generation++;if(controller)controller.abort();controller=null;}
+ function clear(){
+  $("healthData").hidden=true;
+  for(const id of ids){$(id).textContent="";$(id).classList.remove("alert","negative");}
+  for(const id of ["healthFunnel","healthDestinations","healthEmployees"])$(id).replaceChildren();
+ }
+ function notice(text,error=false){
+  const el=$("healthStatus");el.textContent=text;el.hidden=!text;el.classList.toggle("error",error);
+ }
+ function block(text){invalidate();authHeaders=null;clear();$("healthPeriod").disabled=true;notice(text,!!token);}
+ function begin(){invalidate();authHeaders=null;clear();$("healthPeriod").disabled=true;notice("Checking admin session…");}
+ function validated(d,period){
+  if(!d?.success||d.filters?.from!==period.from||d.filters?.to!==period.to||d.filters.employee!==null||d.filters.destination!==""||!Number.isFinite(Date.parse(d.generated_at)))throw Error("Unexpected MIS response. Please refresh.");
+  const parts=[
+   [d.sales?.summary,["new_leads","cohort_quoted","cohort_booked","open_leads","bookings","booking_value_minor"]],
+   [d.finance?.summary,["receipts_period_minor","supplier_paid_period_minor","refunds_period_minor","expenses_period_minor","customer_outstanding_minor","pending_verification_minor","supplier_outstanding_minor","supplier_overdue_minor","supplier_due_minor","reviewed_count","confirmed_count","reviewed_net_sales_minor","reviewed_contribution_minor"]],
+   [d.followups,["due_today","overdue"]],
+   [d.operations,["departing_7","pretrip_pending"]]
+  ];
+  for(const [obj,fields] of parts)for(const k of fields)if(!Number.isSafeInteger(obj?.[k])||(obj[k]<0&&k!=="reviewed_contribution_minor"))throw Error("Incomplete MIS totals. Please refresh.");
+  const s=d.sales.summary;
+  if(s.cohort_conversion!==null&&(!Number.isFinite(s.cohort_conversion)||s.cohort_conversion<0||s.cohort_conversion>100))throw Error("Incomplete conversion data. Please refresh.");
+  if(s.cohort_quoted>s.new_leads||s.cohort_booked>s.new_leads)throw Error("Unexpected lead totals. Please refresh.");
+  for(const rows of [d.sales.by_destination,d.sales.by_employee]){
+   if(!Array.isArray(rows)||rows.some(r=>typeof r.label!=="string"||["new_leads","bookings","booking_value_minor"].some(k=>!Number.isSafeInteger(r[k])||r[k]<0)))throw Error("Incomplete performance data. Please refresh.");
+  }
+  return d;
+ }
+ function put(id,value,alert=false){const el=$(id);el.textContent=value;el.classList.toggle("alert",alert);}
+ function make(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
+ function funnel(s){
+  const wrap=$("healthFunnel");wrap.replaceChildren();
+  for(const [label,value] of [["New leads",s.new_leads],["With quotation",s.cohort_quoted],["Confirmed live",s.cohort_booked]]){
+   const row=make("div",undefined,"funnel-line"),track=make("div",undefined,"funnel-track"),fill=make("div",undefined,"funnel-fill");
+   track.setAttribute("aria-hidden","true");fill.style.width=(s.new_leads?value/s.new_leads*100:0)+"%";track.append(fill);row.append(make("span",label),track,make("strong",num(value)));wrap.append(row);
+  }
+ }
+ function performance(id,rows,heading){
+  const parent=$(id);parent.replaceChildren();
+  const ranked=[...rows].filter(r=>r.new_leads||r.bookings||r.booking_value_minor).sort((a,b)=>b.bookings-a.bookings||b.booking_value_minor-a.booking_value_minor||b.new_leads-a.new_leads||a.label.localeCompare(b.label)).slice(0,5);
+  if(!ranked.length){parent.append(make("p","No lead or booking activity in this period.","empty"));return;}
+  const table=make("table"),thead=make("thead"),tr=make("tr"),body=make("tbody");
+  for(const [i,text] of [heading,"Leads","Bookings","Value"].entries()){const th=make("th",text,i?"num":"");th.scope="col";tr.append(th);}
+  thead.append(tr);table.append(thead);
+  for(const r of ranked){const row=make("tr");for(const [i,text] of [r.label,num(r.new_leads),num(r.bookings),money(r.booking_value_minor)].entries())row.append(make("td",text,i?"num":""));body.append(row);}
+  table.append(body);parent.append(table);
+ }
+ function render(d){
+  const s=d.sales.summary,f=d.finance.summary,o=d.operations,fl=d.followups;
+  const cash=f.receipts_period_minor-f.supplier_paid_period_minor-f.refunds_period_minor-f.expenses_period_minor;
+  if(!Number.isSafeInteger(cash))throw Error("Cash movement is outside supported numeric range.");
+  put("healthLeads",num(s.new_leads));put("healthBookings",num(s.bookings));put("healthBookingValue",money(s.booking_value_minor));put("healthConversion",pct(s.cohort_conversion));
+  put("healthReceipts",money(f.receipts_period_minor));put("healthCash",money(cash));$("healthCash").classList.toggle("negative",cash<0);
+  put("healthOpen",num(s.open_leads));put("healthOverdue",num(fl.overdue),fl.overdue>0);put("healthDue",num(fl.due_today));put("healthDepartures",num(o.departing_7));put("healthPretrip",num(o.pretrip_pending));
+  put("healthCustomerBalance",money(f.customer_outstanding_minor));put("healthPendingVerification",money(f.pending_verification_minor));put("healthSupplierOutstanding",money(f.supplier_outstanding_minor));put("healthSupplierOverdue",money(f.supplier_overdue_minor),f.supplier_overdue_minor>0);put("healthSupplierDue",money(f.supplier_due_minor));
+  const margin=f.reviewed_count&&f.reviewed_net_sales_minor>0?100*f.reviewed_contribution_minor/f.reviewed_net_sales_minor:null;
+  put("healthContribution",f.reviewed_count?money(f.reviewed_contribution_minor):"—");put("healthMargin",margin===null?"No reviewed margin available":"Estimated margin: "+pct(margin));
+  put("healthReviewCoverage",num(f.reviewed_count)+" of "+num(f.confirmed_count)+" confirmed bookings qualify for reviewed contribution. Excludes overheads, refunds and tax-recovery adjustments; not accounting profit.");
+  put("healthConversionNote",s.new_leads?num(s.cohort_booked)+" of "+num(s.new_leads)+" leads converted to confirmed live bookings.":"No new leads in this period.");
+  put("healthRange",labelDate(d.filters.from)+" – "+labelDate(d.filters.to)+" (IST)");
+  put("healthUpdated","Updated "+new Date(d.generated_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" IST");
+  funnel(s);performance("healthDestinations",d.sales.by_destination,"Destination");performance("healthEmployees",d.sales.by_employee,"Employee");
+  $("healthData").hidden=false;notice("");
+ }
+ async function load(headers=authHeaders){
+  if(!headers)return;
+  if(sessionStorage.getItem("travellpartner_admin_token")!==token){block("Session expired. Sign in again.");return;}
+  invalidate();const requestId=generation;controller=new AbortController();const signal=controller.signal;
+  authHeaders=headers;clear();$("healthPeriod").disabled=true;notice("Loading your business health…");
+  const period=range($("healthPeriod").value);
+  try{
+   const r=await fetch(API+"/api/admin/crm/reports?"+new URLSearchParams(period),{headers,cache:"no-store",signal});
+   if(requestId!==generation)return;
+   if(r.status===401||r.status===403){authHeaders=null;throw Error("Admin session expired or access denied. Sign in again.");}
+   if(!r.ok)throw Error("Business health is temporarily unavailable. Use Refresh data to retry.");
+   const d=validated(await r.json(),period);if(requestId===generation)render(d);
+  }catch(e){if(requestId===generation){clear();notice(e.message||"Unable to load business health.",true);}}
+  finally{if(requestId===generation){controller=null;$("healthPeriod").disabled=!authHeaders;}}
+ }
+ $("healthPeriod").addEventListener("change",()=>load());
+ return {begin,block,load,hasSession:()=>!!authHeaders};
+})();
+
 async function load(){
- if(!token){$("message").textContent="No login session found in this tab. Sign in to the new workspace."; $("message").insertAdjacentHTML("beforeend", ' <a href="index.html?next=dashboard-v2">Sign in</a>');return}
- $("refresh").disabled=true;$("message").textContent="Checking admin session and loading live records...";$("metrics").hidden=true;
+ if(!token||sessionStorage.getItem("travellpartner_admin_token")!==token){health.block("Sign in to view your business health.");$("message").textContent="No login session found in this tab. Sign in to the new workspace."; $("message").insertAdjacentHTML("beforeend", ' <a href="index.html?next=dashboard-v2">Sign in</a>');return}
+ $("refresh").disabled=true;health.begin();$("message").textContent="Checking admin session and loading live records...";$("metrics").hidden=true;
  try{
  const headers={Authorization:"Bearer "+token};
  const auth=await fetch(API+"/api/auth/me",{headers});
  if(auth.status===401||auth.status===403){throw Error("Session rejected by API (HTTP "+auth.status+"). Please sign in again.")}
  if(!auth.ok)throw Error("Session verification unavailable");
  const user=await auth.json();if(!user.authenticated){throw Error("API did not confirm authentication.")}
+ const healthLoad=health.load(headers);
  const results=await Promise.allSettled(["packages","destinations","enquiries"].map(async key=>{const res=await fetch(API+"/api/admin/"+key,{headers});if(!res.ok)throw Error(key);const data=await res.json();if(!Array.isArray(data[key]))throw Error(key);return data[key]}));
  const keys=["packages","destinations","enquiries"];
  results.forEach((r,i)=>{$(keys[i]).textContent=r.status==="fulfilled"?r.value.length:"—"});
  const p=results[0];$("active").textContent=p.status==="fulfilled"?p.value.filter(x=>x.status==="active").length:"—";$("draft").textContent=p.status==="fulfilled"?p.value.filter(x=>!x.status||x.status==="draft").length:"—";
  $("metrics").hidden=false;$("message").textContent=results.every(r=>r.status==="fulfilled")?"Live records loaded successfully.":"Some records could not be loaded. Please retry.";
- }catch(e){$("message").textContent="Unable to verify session or load records: "+e.message; $("message").insertAdjacentHTML("beforeend", ' <a href="index.html?next=dashboard-v2">Sign in again</a>')}finally{$("refresh").disabled=false}
+ await healthLoad;
+ }catch(e){health.block("Unable to verify admin session. Sign in again.");$("message").textContent="Unable to verify session or load records: "+e.message; $("message").insertAdjacentHTML("beforeend", ' <a href="index.html?next=dashboard-v2">Sign in again</a>')}finally{$("refresh").disabled=false}
 }
 function node(tag,value){const e=document.createElement(tag);e.textContent=value??"";return e}
 async function request(url,options={}){if(!token)throw Error("Sign in first");const r=await fetch(url,{...options,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},cache:"no-store"});const data=await r.json();if(!r.ok||!data.success)throw Error(data.message||"Request failed (HTTP "+r.status+")");return data}
-function closeSettings(){ $("settingsPanel").replaceChildren();$("settingsPanel").hidden=true;$("overviewPanel").hidden=false;history.replaceState(null,"",location.pathname);document.querySelectorAll("nav a").forEach(a=>a.removeAttribute("aria-current"));document.querySelector('nav a[href="dashboard-v2.html"]').setAttribute("aria-current","page")}
+function closeSettings(){ $("settingsPanel").replaceChildren();$("settingsPanel").hidden=true;$("overviewPanel").hidden=false;history.replaceState(null,"",location.pathname);document.querySelectorAll("nav a").forEach(a=>a.removeAttribute("aria-current"));document.querySelector('nav a[href="dashboard-v2.html"]').setAttribute("aria-current","page");if(!health.hasSession()&&token)load()}
 const paymentEndpoint=API+"/api/admin/crm/payment-settings";
 async function openPaymentSettings(){const button=$("paymentSettings");button.disabled=true;try{const {settings}=await request(paymentEndpoint);const d=document.createElement("section"),f=document.createElement("form"),inputs={};d.append(f);f.append(node("h2","Company payment settings"),node("p","Verify the beneficiary and bank details independently before saving. Changes apply to new quotation versions only."));for(const [k,label,max] of [["beneficiary","Beneficiary name",150],["bank_name","Bank name",150],["account_number","Account number",35],["ifsc","IFSC code",11],["branch","Branch",150],["upi_id","UPI ID",150],["payment_link","Online payment link (HTTPS)",2000],["instructions","Payment instructions",2000],["advance_percent","Default advance percentage",3]]){const l=node("label",label),e=document.createElement(k==="instructions"?"textarea":"input");e.value=settings?.[k]??(k==="advance_percent"?30:"");e.maxLength=max;e.required=["beneficiary","bank_name","account_number","ifsc","advance_percent"].includes(k);if(k==="advance_percent"){e.type="number";e.min=1;e.max=100;e.step=1}l.append(e);f.append(l);inputs[k]=e}let qr=settings?.qr_image||"";const qrFile=document.createElement("input"),qrPreview=document.createElement("img"),qrStatus=node("p",""),removeQr=node("button","Remove QR");qrFile.type="file";qrFile.accept="image/png";qrPreview.style.cssText="width:180px;height:180px;object-fit:contain;background:white";removeQr.type="button";function showQr(){qrPreview.hidden=!qr;if(qr)qrPreview.src=qr;else qrPreview.removeAttribute("src")}showQr();removeQr.onclick=()=>{qr="";qrFile.value="";showQr()};qrFile.onchange=async()=>{const file=qrFile.files[0];if(!file)return;qrFile.disabled=true;try{if(file.type!=="image/png"||file.size>110000)throw Error("Use a PNG QR image under 110 KB");const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});qr=data;showQr();qrStatus.textContent="Scan this QR with your payment app and verify the beneficiary before saving."}catch(e){qrStatus.textContent=e.message}finally{qrFile.disabled=false;qrFile.value=""}};f.append(node("h3","Company payment QR"),node("p","Upload your verified bank-issued or business UPI QR as a PNG under 110 KB. Do not upload a personal or unverified QR."),qrFile,qrPreview,removeQr,qrStatus);const msg=node("p",""),save=node("button","Save verified payment details"),close=node("button","Cancel");save.type="submit";close.type="button";close.onclick=()=>closeSettings();f.append(msg,save,close);f.onsubmit=async e=>{e.preventDefault();if(qrFile.disabled)return;if(!confirm("Confirm these are the verified company payment details for future quotations."))return;save.disabled=true;close.disabled=true;try{const body=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,k==="advance_percent"?Number(v.value):v.value.trim()]));body.qr_image=qr;await request(paymentEndpoint,{method:"PUT",body:JSON.stringify(body)});closeSettings();$("message").textContent="Payment settings saved."}catch(err){msg.textContent=err.message}finally{save.disabled=false;close.disabled=false}};$("settingsPanel").replaceChildren(d);d.open=true}catch(e){$("message").textContent=e.message}finally{button.disabled=false}}
 async function openGeneralTerms(){try{const endpoint=API+"/api/admin/crm/general-terms",data=await request(endpoint),d=document.createElement("section"),f=document.createElement("form"),area=document.createElement("textarea");area.rows=18;area.maxLength=12000;area.value=data.terms||"";const msg=node("p",""),save=node("button","Save general terms"),close=node("button","Close");close.type="button";close.onclick=()=>closeSettings();f.append(node("h2","General terms and conditions"),node("p","Enter approved company-wide terms. These apply to future quotation versions only. Leave blank to omit."),area,msg,save,close);d.append(f);f.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{await request(endpoint,{method:"PUT",body:JSON.stringify({terms:area.value})});msg.textContent="General terms saved."}catch(err){msg.textContent=err.message}finally{save.disabled=false}};$("settingsPanel").replaceChildren(d);d.open=true}catch(e){$("message").textContent=e.message;alert("Unable to open general terms: "+e.message)}}
@@ -235,7 +445,7 @@ async function openCancellationPolicy(){const panel=$("settingsPanel");$("overvi
 $("cancellationPolicy").onclick=e=>{e.preventDefault();location.hash="cancellation-policy";openCancellationPolicy()};
 async function openCompanyInformation(){const panel=$("settingsPanel");$("overviewPanel").hidden=true;panel.hidden=false;panel.replaceChildren(node("p","Loading company information..."));document.querySelectorAll("nav a").forEach(a=>a.removeAttribute("aria-current"));$("companyInformation").setAttribute("aria-current","page");const endpoint=API+"/api/admin/crm/company-information";try{const {settings}=await request(endpoint),f=node("form",""),inputs={};f.append(node("h2","Company information"),node("p","Enter approved company details and manually verified Google review information. New quotation versions retain these details."));for(const [key,label,max,type] of [["name","Company name",150,"text"],["address","Office address",1000,"textarea"],["phone","Contact number",50,"tel"],["email","Email address",254,"email"],["website","Website (HTTPS)",1000,"url"],["google_rating","Google rating (optional)",5,"number"],["review_count","Review count",12,"number"],["google_review_link","Google review link (HTTPS)",2000,"url"],["rating_date","Rating verification date",10,"date"],["why_book","Why book with us",6000,"textarea"]]){const l=node("label",label),e=document.createElement(type==="textarea"?"textarea":"input");if(type!=="textarea")e.type=type;e.maxLength=max;e.value=settings?.[key]??"";if(key==="google_rating"){e.min=1;e.max=5;e.step=.1}if(key==="review_count"){e.min=1;e.step=1}if(type==="textarea")e.rows=key==="why_book"?8:3;l.append(e);f.append(l);inputs[key]=e}const msg=node("p",""),save=node("button","Save company information"),close=node("button","Back to overview");close.type="button";close.onclick=closeSettings;f.append(msg,save,close);f.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{const body=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,["google_rating","review_count"].includes(k)?(v.value===""?null:Number(v.value)):v.value.trim()]));if(body.google_rating!==null&&!confirm("Confirm this rating and review count match your Google listing."))return;await request(endpoint,{method:"PUT",body:JSON.stringify(body)});msg.textContent="Company information saved."}catch(err){msg.textContent=err.message}finally{save.disabled=false}};panel.replaceChildren(f)}catch(e){const back=node("button","Back to overview");back.onclick=closeSettings;panel.replaceChildren(node("p",e.message),back)}}
 $("companyInformation").onclick=e=>{e.preventDefault();location.hash="company-information";openCompanyInformation()};
-$("refresh").addEventListener("click",load);if(location.hash==="#payment-settings")showSettings("payment");else if(location.hash==="#general-terms")showSettings("general");else if(location.hash==="#destination-policies")openDestinationPolicies();else if(location.hash==="#cancellation-policy")openCancellationPolicy();else if(location.hash==="#company-information")openCompanyInformation();else load();
+$("refresh").addEventListener("click",load);window.addEventListener("pageshow",e=>{if(e.persisted&&!$("overviewPanel").hidden)load()});if(location.hash==="#payment-settings")showSettings("payment");else if(location.hash==="#general-terms")showSettings("general");else if(location.hash==="#destination-policies")openDestinationPolicies();else if(location.hash==="#cancellation-policy")openCancellationPolicy();else if(location.hash==="#company-information")openCompanyInformation();else load();
 $("seedDemo").onclick=async()=>{if(!confirm("Load clearly marked demo settings into empty settings only? Existing settings will be preserved."))return;const b=$("seedDemo");b.disabled=true;const done=[];try{for(const [key,value] of Object.entries({"payment-settings":{"beneficiary":"DEMO ONLY - NOT FOR PAYMENT","bank_name":"Example Bank (fictional)","account_number":"000000000000","ifsc":"DEMO0000000","branch":"Sample branch","upi_id":"demo@example.invalid","payment_link":"https://example.invalid/payment","instructions":"DEMO ONLY. Do not transfer funds. Replace all sample payment details and QR before customer use.","advance_percent":30,"qr_image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAAB5ElEQVR4nO2ZTY6jMBBGXw1IvTQ3yFHMzfpMcwM4Sm4ASyTQ1wtjSLrVEhmJYGmqFo5i3uKTSvVrEwet/3OUBEcdddRRRx09E7XVata/zWLWjvm6PV2Ao6+gUZI0AL2ZSfcadVSSJD2j5whw9BV03EIoSGZNlXy0x1tBWh3dLN5rIMyXCXD0BbS/TaaOJYfa2wU4+rvlPBcEjGDblRjhcXa+XKujPPYRVCIO+5GvoyR1l2t11H5snsYm/X7/4JunUlBrWYzeasxukrog0TeLvUuAo8dszYRBIiofhBl1YSalQ8+EhaCrt6L2lr1SGoy7MJP8JvdWGWh2BVWKKKJm1AHeZZSHPvSEe0RJQ6VHv7m3SkJTWxGVC1V/mwxSvPmesBw0jcIW7/VM31azxb8NMNYIlhrCyQIc/Ye6FZRteJ6Ytw+eCa9Htw4+V6uU+ratrnfwJaHo2UjVimqbvNYZzL1VDLq/HasLk63N+1jn43QBjr6Cbm/H9nn/2ErWDLCtn0rR+h+jeZcxAHHIawxpr1uVdxnFotaGyVIH3wEQJo+tYtG8g5KspZK68UPWvlGAowfQIK3BBMBoBixGf5u/o+cIcPQ42puZWQPWAtbm/a73hEWhP9+OfzN/O3bUUUcddfR69AuAZEXW+CAK7QAAAABJRU5ErkJggg=="},"company-information":{"name":"Travellpartner — DEMO quotation","address":"Sample office address (replace before use)","phone":"+91 98992 78644","email":"sales.travellpartner.com@gmail.com","website":"https://travellpartner.in","google_rating":null,"review_count":null,"google_review_link":"","rating_date":"","why_book":"Personalised planning\nTransparent pricing\nDedicated travel assistance\nThoughtful hotel and transport arrangements\nIllustrative rating: 4.8/5 (120 sample reviews; not verified)."}})){const url=API+"/api/admin/crm/"+key;const current=await request(url);if(current.settings&&Object.values(current.settings).some(v=>v!==null&&v!=="")){done.push(key+": existing settings preserved");continue}await request(url,{method:"PUT",body:JSON.stringify(value)});done.push(key+": saved")} $("message").textContent=done.join(" | ")}catch(e){$("message").textContent=done.join(" | ")+" | "+e.message}finally{b.disabled=false}};
 </script>
 <script>

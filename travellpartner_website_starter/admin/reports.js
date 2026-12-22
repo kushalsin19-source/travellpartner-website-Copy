@@ -19,16 +19,18 @@ const salesFields=[
 const financeFields=[
  field("receipts_period_minor","Verified receipts in period","money"),field("supplier_paid_period_minor","Supplier payments in period","money"),
  field("confirmed_count","Current confirmed bookings"),field("unconfirmed_count","Current unconfirmed accepted cases"),field("confirmed_total_minor","Confirmed booking value (current)","money"),
- field("received_confirmed_minor","Verified collections (confirmed)","money"),field("customer_outstanding_minor","Customer outstanding (confirmed)","money"),
+ field("received_confirmed_minor","Verified collections (confirmed)","money"),field("customer_outstanding_minor","Original customer balance (before refunds)","money"),
  field("unconfirmed_received_minor","Verified collections (unconfirmed)","money"),field("pending_verification_minor","Payments pending verification","money"),
  field("supplier_cost_minor","Committed supplier cost","money"),field("supplier_paid_minor","Recorded supplier payments","money"),field("supplier_outstanding_minor","Supplier outstanding","money"),field("supplier_unscheduled_minor","Unscheduled cost","money"),field("supplier_overdue_minor","Overdue supplier payments","money"),field("supplier_due_minor","Due today–7 days","money"),
- field("missing_cost_count","Bookings without costs"),field("draft_cost_count","Bookings with draft costs"),field("unknown_tax_count","Bookings with unknown tax"),field("reviewed_count","Bookings with reviewed estimate"),field("reviewed_net_sales_minor","Reviewed net sales","money"),field("reviewed_contribution_minor","Reviewed estimated contribution","money")
+ field("missing_cost_count","Bookings without costs"),field("draft_cost_count","Bookings with draft costs"),field("unknown_tax_count","Bookings with unknown tax"),field("reviewed_count","Bookings with reviewed estimate"),field("reviewed_net_sales_minor","Reviewed net sales","money"),field("reviewed_contribution_minor","Reviewed estimated contribution","money"),field("refunded_review_count","Refunded bookings excluded from estimate")
 ];
+const extrasFields=[field("refunds_period_minor","Customer refunds in period","money"),field("expenses_period_minor","Non-supplier expenses in period","money"),field("unallocated_expenses_period_minor","Included general expenses","money"),field("refunds_current_minor","Current recorded refunds","money"),field("retained_current_minor","Current net retained customer cash","money")];
+const netCash=f=>f.receipts_period_minor-f.supplier_paid_period_minor-f.refunds_period_minor-f.expenses_period_minor;
 const opsFields=[
  field("confirmed_trips","Confirmed trips"),field("departing_7","Departing today–7 days"),field("departing_30","Departing today–30 days"),field("pretrip_pending","Pre-trip checklist pending"),field("travelling","Travelling"),field("completed","Completed"),field("undated","Missing departure date"),field("not_started","Not started"),field("preparing","Preparing"),field("ready","Checklist complete")
 ];
 const taskFields=[field("pending_hotels","Hotel confirmations"),field("pending_transport","Transport / DMC confirmations"),field("pending_driver","Driver / vehicle details"),field("pending_vouchers","Vouchers"),field("pending_briefing","Customer briefing"),field("pending_feedback","Completed trips: feedback")];
-const dailyFields=[field("day","Date","date"),field("leads","New leads"),field("quote_versions","Quotation versions"),field("bookings","Bookings confirmed"),field("booking_value_minor","Booking value","money"),field("receipts_minor","Verified receipts","money"),field("supplier_paid_minor","Supplier payments","money")];
+const dailyFields=[field("day","Date","date"),field("leads","New leads"),field("quote_versions","Quotation versions"),field("bookings","Bookings confirmed"),field("booking_value_minor","Booking value","money"),field("receipts_minor","Verified receipts","money"),field("supplier_paid_minor","Supplier payments","money"),field("refunds_minor","Customer refunds","money"),field("expenses_minor","Non-supplier expenses","money")];
 const upcomingFields=[field("booking_code","Booking reference","text"),field("destination","Destination","text"),field("employee_name","Assigned employee","text"),field("departure","Departure","date"),field("return_date","Return","date"),field("stage","Operations stage","human"),field("pre_done","Pre-trip tasks complete (of 5)"),field("case_id","Open checklist","link")];
 let report=null,loading=false,dirty=false,activeTab="overview",controller=null;
 function notice(text="",error=false){const m=$("message");m.textContent=text;m.hidden=!text;m.className=error?"notice error":"notice";}
@@ -100,14 +102,14 @@ function render(d){
  table("destinationTable",[dimField("Destination"),...salesFields],sorted(d.sales.by_destination));
  table("employeeFinance",[dimField("Employee"),...financeFields],d.finance.by_employee);
  table("destinationFinance",[dimField("Destination"),...financeFields],d.finance.by_destination);
- metrics("flowMetrics",metricRows(f,financeFields.slice(0,2)).concat([["Net recorded cash movement",money(f.receipts_period_minor-f.supplier_paid_period_minor),"Receipts less supplier payments; not profit"]]));
- metrics("customerMetrics",metricRows(f,financeFields.slice(2,9)));
+ metrics("flowMetrics",metricRows(f,financeFields.slice(0,2).concat(extrasFields.slice(0,3))).concat([["Net recorded cash movement",money(netCash(f)),"Receipts less supplier payments, refunds and expenses; not profit"]]));
+ metrics("customerMetrics",metricRows(f,financeFields.slice(2,9).concat(extrasFields.slice(3))));
  metrics("supplierMetrics",metricRows(f,financeFields.slice(9,15)));
  const margin=f.reviewed_count&&f.reviewed_net_sales_minor>0?Math.round(f.reviewed_contribution_minor/f.reviewed_net_sales_minor*10000)/100:null;
  metrics("marginMetrics",[
   ["Reviewed estimates",num(f.reviewed_count),num(f.confirmed_count)+" confirmed bookings in scope"],["Reviewed net sales",f.reviewed_count?money(f.reviewed_net_sales_minor):"—"],["Reviewed estimated contribution",f.reviewed_count?money(f.reviewed_contribution_minor):"—"],["Reviewed estimated margin",pct(margin)]
  ]);
- $("marginNote").textContent=num(f.missing_cost_count)+" bookings without costs; "+num(f.draft_cost_count)+" with draft costs; "+num(f.unknown_tax_count)+" with unknown or inconsistent recorded tax. These quality categories may overlap.";
+ $("marginNote").textContent=num(f.missing_cost_count)+" bookings without costs; "+num(f.draft_cost_count)+" with draft costs; "+num(f.unknown_tax_count)+" with unknown or inconsistent recorded tax; "+num(f.refunded_review_count)+" refunded bookings omitted from contribution. These quality categories may overlap.";
  metrics("opsMetrics",metricRows(o,opsFields.slice(0,7)));
  bars("taskBars",taskFields.map(x=>[x.label,o[x.key]]));
  bars("stageBars",opsFields.slice(7).concat(opsFields.slice(4,6)).map(x=>[x.label,o[x.key]]));
@@ -144,10 +146,11 @@ function workbook(d){
   ["From (IST)",d.filters.from,""],["To (IST, inclusive)",d.filters.to,""],["Employee",employee,"Current assignment, not historical ownership."],["Destination",d.filters.destination||"All destinations","Current destination on lead."],["Generated at (UTC)",d.generated_at,"Current ledger state; not a historical month-end snapshot."],
   ...salesFields.map(x=>[x.label+(x.type==="money"?" (INR)":x.type==="pct"?" (%)":""),excelValue(s,x),x.key.startsWith("cohort_")?"Leads created in period, current outcome.":x.key==="open_leads"?"Current open leads, all dates.":"Period activity."]),
   ...financeFields.map(x=>[x.label+(x.type==="money"?" (INR)":""),x.key.startsWith("reviewed_")&&x.type==="money"&&!f.reviewed_count?null:excelValue(f,x),x.key.includes("period")?"Payment date in selected period.":"Current all-date balance or count."]),
-  ["Net recorded cash movement (INR)",(f.receipts_period_minor-f.supplier_paid_period_minor)/100,"Receipts less supplier payments, not profit."],
+  ...extrasFields.map(x=>[x.label+" (INR)",excelValue(f,x),x.key.includes("period")?"Payment/refund date in selected period; general expenses only without employee/destination filters.":"Current all-date ledger."]),
+  ["Net recorded cash movement (INR)",netCash(f)/100,"Receipts less supplier payments, recorded refunds and non-supplier expenses; not profit."],
   ["Pending follow-ups",d.followups.pending,"Current"],["Overdue follow-ups",d.followups.overdue,"Current"],["Follow-ups due today",d.followups.due_today,"Current; may overlap overdue."],
   ["Exclusions","","Marked test cases and associated leads / quotations, and TP-TEST booking codes. Unmarked dummy leads without a case cannot be identified automatically."],
-  ["Receipts","","Only currently verified payments. Includes verified advances on real accepted but unconfirmed bookings."],
+  ["Receipts","","Gross verified receipts, including verified advances on real accepted but unconfirmed bookings. Original contractual balance is before refunds, not a revised amount due. General expenses appear only without employee/destination filters. Employee/destination finance detail remains gross; filter the report for refund/expense amounts."],
   ["Contribution","","Only reviewed, confirmed supplier costs with matching recorded GST/TCS; excludes overheads, refunds and tax recoverability adjustments. Not accounting profit."],
   ["Quotations","","Distinct quote records with a version created in period; does not prove quotation delivery."],
   ["Dates","","Lead, quote and confirmation timestamps converted to IST; recorded payment dates are calendar dates. Current items not date restricted."],

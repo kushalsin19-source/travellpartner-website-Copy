@@ -80,6 +80,7 @@ ledger AS (
  COALESCE(k.cost,0) AS cost,COALESCE(k.service_count,0) AS service_count,COALESCE(k.planned,0) AS planned,
  COALESCE(s.scheduled,0) AS scheduled,COALESCE(s.paid,0) AS paid,COALESCE(s.paid_period,0) AS paid_period,
  COALESCE(s.overdue,0) AS overdue,COALESCE(s.due,0) AS due,COALESCE(r.reviewed,0) AS reviewed,
+ COALESCE((SELECT SUM(rf.amount_minor) FROM crm_finance_refunds rf WHERE rf.case_id=c.case_id AND rf.voided_at IS NULL),0) AS refund_total,
  CASE WHEN json_valid(v.package_snapshot) THEN CASE WHEN json_type(v.package_snapshot,'$.pricing.gst_minor')='integer' THEN json_extract(v.package_snapshot,'$.pricing.gst_minor') END END AS gst,
  CASE WHEN json_valid(v.package_snapshot) THEN CASE WHEN json_type(v.package_snapshot,'$.pricing.tcs_minor')='integer' THEN json_extract(v.package_snapshot,'$.pricing.tcs_minor') END END AS tcs,
  CASE WHEN json_valid(v.package_snapshot) THEN CASE WHEN json_type(v.package_snapshot,'$.pricing.subtotal_minor')='integer' THEN json_extract(v.package_snapshot,'$.pricing.subtotal_minor') END END AS subtotal
@@ -103,18 +104,30 @@ SELECT ${dimSelect},SUM(received_period) AS receipts_period_minor,SUM(paid_perio
  SUM(CASE WHEN confirmed=1 AND service_count=0 THEN 1 ELSE 0 END) AS missing_cost_count,
  SUM(CASE WHEN confirmed=1 AND service_count>0 AND (reviewed=0 OR planned>0) THEN 1 ELSE 0 END) AS draft_cost_count,
  SUM(CASE WHEN confirmed=1 AND valid_tax=0 THEN 1 ELSE 0 END) AS unknown_tax_count,
- SUM(CASE WHEN confirmed=1 AND service_count>0 AND planned=0 AND reviewed=1 AND valid_tax=1 THEN 1 ELSE 0 END) AS reviewed_count,
- SUM(CASE WHEN confirmed=1 AND service_count>0 AND planned=0 AND reviewed=1 AND valid_tax=1 THEN total_minor-gst-tcs ELSE 0 END) AS reviewed_net_sales_minor,
- SUM(CASE WHEN confirmed=1 AND service_count>0 AND planned=0 AND reviewed=1 AND valid_tax=1 THEN total_minor-gst-tcs-cost ELSE 0 END) AS reviewed_contribution_minor
+ SUM(CASE WHEN confirmed=1 AND refund_total=0 AND service_count>0 AND planned=0 AND reviewed=1 AND valid_tax=1 THEN 1 ELSE 0 END) AS reviewed_count,
+ SUM(CASE WHEN confirmed=1 AND refund_total=0 AND service_count>0 AND planned=0 AND reviewed=1 AND valid_tax=1 THEN total_minor-gst-tcs ELSE 0 END) AS reviewed_net_sales_minor,
+ SUM(CASE WHEN confirmed=1 AND refund_total=0 AND service_count>0 AND planned=0 AND reviewed=1 AND valid_tax=1 THEN total_minor-gst-tcs-cost ELSE 0 END) AS reviewed_contribution_minor,
+ SUM(CASE WHEN confirmed=1 AND refund_total>0 THEN 1 ELSE 0 END) AS refunded_review_count
 FROM quality GROUP BY ${dims} LIMIT 2001`;
-const qTrend=scope+`,events AS (
- SELECT ${localDay("created_at")} AS day,1 AS leads,0 AS quote_versions,0 AS bookings,0 AS booking_value_minor,0 AS receipts_minor,0 AS supplier_paid_minor FROM scoped
- UNION ALL SELECT ${localDay("v.created_at")},0,1,0,0,0,0 FROM crm_quotation_versions v JOIN crm_quotations q ON q.id=v.quotation_id JOIN scoped l ON l.id=q.lead_id
- UNION ALL SELECT ${localDay("confirmed_at")},0,0,1,total_minor,0,0 FROM cases WHERE confirmed=1
- UNION ALL SELECT p.paid_on,0,0,0,0,p.amount_minor,0 FROM crm_booking_payments p JOIN cases c ON c.case_id=p.case_id WHERE p.status='verified'
- UNION ALL SELECT p.paid_on,0,0,0,0,0,p.amount_minor FROM crm_supplier_payments p JOIN crm_supplier_installments i ON i.id=p.installment_id JOIN crm_supplier_services s ON s.id=i.service_id JOIN cases c ON c.case_id=s.case_id WHERE c.confirmed=1 AND s.status!='voided' AND i.voided_at IS NULL AND p.voided_at IS NULL
+const expenseScope="((x.case_id IS NULL AND (SELECT employee FROM params) IS NULL AND (SELECT destination FROM params)='') OR c.confirmed=1)";
+const qExtras=scope+`,refunds AS (
+ SELECT COALESCE(SUM(r.amount_minor),0) AS refunds_current_minor,COALESCE(SUM(CASE WHEN ${period("r.refunded_on")} THEN r.amount_minor ELSE 0 END),0) AS refunds_period_minor
+ FROM crm_finance_refunds r JOIN cases c ON c.case_id=r.case_id WHERE r.voided_at IS NULL
+),expense_totals AS (
+ SELECT COALESCE(SUM(x.amount_minor),0) AS expenses_period_minor,COALESCE(SUM(CASE WHEN x.case_id IS NULL THEN x.amount_minor ELSE 0 END),0) AS unallocated_expenses_period_minor
+ FROM crm_finance_expenses x LEFT JOIN cases c ON c.case_id=x.case_id WHERE x.voided_at IS NULL AND ${expenseScope} AND ${period("x.paid_on")}
 )
-SELECT day,SUM(leads) AS leads,SUM(quote_versions) AS quote_versions,SUM(bookings) AS bookings,SUM(booking_value_minor) AS booking_value_minor,SUM(receipts_minor) AS receipts_minor,SUM(supplier_paid_minor) AS supplier_paid_minor FROM events WHERE ${period("day")} GROUP BY day ORDER BY day`;
+SELECT refunds.*,expense_totals.* FROM refunds CROSS JOIN expense_totals`;
+const qTrend=scope+`,events AS (
+ SELECT ${localDay("created_at")} AS day,1 AS leads,0 AS quote_versions,0 AS bookings,0 AS booking_value_minor,0 AS receipts_minor,0 AS supplier_paid_minor,0 AS refunds_minor,0 AS expenses_minor FROM scoped
+ UNION ALL SELECT ${localDay("v.created_at")},0,1,0,0,0,0,0,0 FROM crm_quotation_versions v JOIN crm_quotations q ON q.id=v.quotation_id JOIN scoped l ON l.id=q.lead_id
+ UNION ALL SELECT ${localDay("confirmed_at")},0,0,1,total_minor,0,0,0,0 FROM cases WHERE confirmed=1
+ UNION ALL SELECT p.paid_on,0,0,0,0,p.amount_minor,0,0,0 FROM crm_booking_payments p JOIN cases c ON c.case_id=p.case_id WHERE p.status='verified'
+ UNION ALL SELECT p.paid_on,0,0,0,0,0,p.amount_minor,0,0 FROM crm_supplier_payments p JOIN crm_supplier_installments i ON i.id=p.installment_id JOIN crm_supplier_services s ON s.id=i.service_id JOIN cases c ON c.case_id=s.case_id WHERE c.confirmed=1 AND s.status!='voided' AND i.voided_at IS NULL AND p.voided_at IS NULL
+ UNION ALL SELECT r.refunded_on,0,0,0,0,0,0,r.amount_minor,0 FROM crm_finance_refunds r JOIN cases c ON c.case_id=r.case_id WHERE r.voided_at IS NULL
+ UNION ALL SELECT x.paid_on,0,0,0,0,0,0,0,x.amount_minor FROM crm_finance_expenses x LEFT JOIN cases c ON c.case_id=x.case_id WHERE x.voided_at IS NULL AND ${expenseScope}
+)
+SELECT day,SUM(leads) AS leads,SUM(quote_versions) AS quote_versions,SUM(bookings) AS bookings,SUM(booking_value_minor) AS booking_value_minor,SUM(receipts_minor) AS receipts_minor,SUM(supplier_paid_minor) AS supplier_paid_minor,SUM(refunds_minor) AS refunds_minor,SUM(expenses_minor) AS expenses_minor FROM events WHERE ${period("day")} GROUP BY day ORDER BY day`;
 const tasks=["hotels","transport","driver","vouchers","briefing"];
 const status=k=>`COALESCE(json_extract(tasks,'$.${k}.status'),'pending')`;
 const resolved=k=>status(k)+" IN ('done','not_applicable')";
@@ -148,7 +161,7 @@ const qFollowups=scope+` SELECT COUNT(*) AS pending,COALESCE(SUM(julianday(f.due
 const qDestinations=`SELECT MIN(${dest}) AS destination FROM crm_leads l WHERE ${notTest} GROUP BY ${dest} COLLATE NOCASE ORDER BY destination COLLATE NOCASE LIMIT 2001`;
 const qEmployees="SELECT id,name,active FROM employee_accounts ORDER BY name,id LIMIT 2001";
 const salesKeys=["new_leads","cohort_quoted","cohort_booked","cohort_lost","open_leads","quotations","quote_versions","quoted_leads","bookings","booking_value_minor"];
-const financeKeys=["receipts_period_minor","supplier_paid_period_minor","confirmed_count","unconfirmed_count","confirmed_total_minor","received_confirmed_minor","customer_outstanding_minor","unconfirmed_received_minor","pending_verification_minor","supplier_cost_minor","supplier_paid_minor","supplier_outstanding_minor","supplier_unscheduled_minor","supplier_overdue_minor","supplier_due_minor","missing_cost_count","draft_cost_count","unknown_tax_count","reviewed_count","reviewed_net_sales_minor","reviewed_contribution_minor"];
+const financeKeys=["receipts_period_minor","supplier_paid_period_minor","confirmed_count","unconfirmed_count","confirmed_total_minor","received_confirmed_minor","customer_outstanding_minor","unconfirmed_received_minor","pending_verification_minor","supplier_cost_minor","supplier_paid_minor","supplier_outstanding_minor","supplier_unscheduled_minor","supplier_overdue_minor","supplier_due_minor","missing_cost_count","draft_cost_count","unknown_tax_count","reviewed_count","reviewed_net_sales_minor","reviewed_contribution_minor","refunded_review_count"];
 function totals(rows,keys){
  const result=Object.fromEntries(keys.map(k=>[k,0]));
  for(const r of rows)for(const k of keys){const n=result[k]+r[k];if(!Number.isSafeInteger(n))throw Error("Unsafe numeric total");result[k]=n}
@@ -178,14 +191,14 @@ export async function crmReportsApi(request,env,identity){
  if((employee!==null&&(!/^\d+$/.test(rawEmployee)||!Number.isSafeInteger(employee)||employee<0))||destination.length>254)return fail("Invalid report filter.");
  try{
   const db=env.DB,bind=[from,to,employee,destination,today,dayPlus(today,7),dayPlus(today,30),now.toISOString()];
-  const result=await db.batch([qSales,qStatus,qFinance,qTrend,qOps,qUpcoming,qFollowups].map(q=>db.prepare(q).bind(...bind)).concat([db.prepare(qDestinations),db.prepare(qEmployees)]));
-  const [sales,statuses,finance,trend,ops,upcoming,followups,destinations,employees]=result.map(x=>x.results);
+  const result=await db.batch([qSales,qStatus,qFinance,qTrend,qOps,qUpcoming,qFollowups,qExtras].map(q=>db.prepare(q).bind(...bind)).concat([db.prepare(qDestinations),db.prepare(qEmployees)]));
+  const [sales,statuses,finance,trend,ops,upcoming,followups,extras,destinations,employees]=result.map(x=>x.results);
   if([sales,finance,destinations,employees].some(r=>r.length>2000))return fail("Reporting scope is too large for this view. Narrow the filters or contact support.",422);
   const salesSummary=totals(sales,salesKeys),financeSummary=totals(finance,financeKeys);
   return reply({success:true,filters:{from,to,employee,destination},generated_at:now.toISOString(),today,
    options:{destinations:destinations.map(d=>d.destination),employees},
    sales:{summary:{...salesSummary,cohort_conversion:conversion(salesSummary)},by_employee:group(sales,salesKeys,"employee").map(r=>({...r,cohort_conversion:conversion(r)})),by_destination:group(sales,salesKeys,"destination").map(r=>({...r,cohort_conversion:conversion(r)})),by_source:group(sales,salesKeys,"source").map(r=>({...r,cohort_conversion:conversion(r)})),statuses},
-   finance:{summary:financeSummary,by_employee:group(finance,financeKeys,"employee"),by_destination:group(finance,financeKeys,"destination")},
+   finance:{summary:{...financeSummary,...extras[0],retained_current_minor:financeSummary.received_confirmed_minor+financeSummary.unconfirmed_received_minor-extras[0].refunds_current_minor},by_employee:group(finance,financeKeys,"employee"),by_destination:group(finance,financeKeys,"destination")},
    trend,operations:{...ops[0],upcoming:upcoming.slice(0,100),upcoming_limited:upcoming.length>100},followups:followups[0]});
  }catch(e){
   console.error("MIS query failed",{kind:/no such (?:table|column)/i.test(String(e?.message))?"missing_schema":"query_or_runtime"});

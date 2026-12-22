@@ -127,6 +127,7 @@ function renderDetail(data){
   $("detailTitle").textContent=b.booking_code+" — "+(b.customer_name||"Customer");
   $("detailSubtitle").textContent=[b.destination,b.quotation_title+" · V"+b.version,b.assigned_employee||"Unassigned"].filter(Boolean).join(" | ");
   $("supplierDetailRow").hidden=employee;$("supplierDetailLink").href="suppliers.html?case="+encodeURIComponent(b.id);
+  $("travelDocumentsDetailLink").href="travel-documents.html?"+new URLSearchParams({case:b.id,...(employee?{role:"employee"}:{})});
   $("tripInfo").replaceChildren();
   for(const [label,value] of [["Operations stage",STAGE[b.stage]],["Lead status",b.lead_status],["Package value",money(b.total_minor)],["Verified receipts",money(b.received_minor)],["Original balance (pre-refund)",money(b.balance_minor)]]){
     const e=node("div");e.append(node("span",label,"muted small"),node("strong",value));$("tripInfo").append(e);
@@ -158,7 +159,7 @@ async function save(e){
   finally{saving=false;$("save").disabled=false;$("reloadDetail").disabled=false;$("close").disabled=false;$("refresh").disabled=false;}
 }
 $("supplierLink").hidden=employee;
-if(employee){$("backHome").href="../employee/";$("backHome").textContent="← Employee workspace";$("backBookings").href="../employee/bookings.html";$("backBookings").textContent="My bookings";}
+if(employee){$("travelDocumentsLink").href="travel-documents.html?role=employee";$("backHome").href="../employee/";$("backHome").textContent="← Employee workspace";$("backBookings").href="../employee/bookings.html";$("backBookings").textContent="My bookings";}
 buildTasks();
 for(const id of ["search","stageFilter","dateFilter","paymentFilter"])$(id).addEventListener(id==="search"?"input":"change",renderList);
 $("clear").onclick=()=>{for(const id of ["search","stageFilter","dateFilter","paymentFilter"])$(id).value="";renderList()};

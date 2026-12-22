@@ -442,6 +442,14 @@ document.getElementById("year").textContent =
 
 
 
+function normalizeLeadDestination(value) {
+  if (typeof value !== "string") return null;
+  const destination = value.trim();
+  const normalized = destination.toLowerCase().replace(/\s+/g, " ");
+  const placeholders = ["other", "other destination", "other (enter destination)", "other destination (custom enquiry)", "__other_destination__", "anywhere", "all destinations", "any destination", "select destination", "choose destination", "not decided", "flexible"];
+  return /\p{L}/u.test(destination) && !placeholders.includes(normalized) ? destination : null;
+}
+
 // Save the enquiry first; WhatsApp is an optional follow-up.
 const enquiryForm = document.getElementById("enquiryForm");
 if (enquiryForm) {
@@ -462,6 +470,13 @@ if (enquiryForm) {
     if (saved || (submit && submit.disabled)) return;
     const form = new FormData(enquiryForm);
     const enquiry = Object.fromEntries(["name","phone","destination","month","travellers","message"].map(k=>[k,String(form.get(k)||"").trim()]));
+    const destination = normalizeLeadDestination(enquiry.destination);
+    if (!destination || destination.length > 150) {
+      confirmation.textContent = "Please select or enter at least one destination (up to 150 characters).";
+      enquiryForm.elements.namedItem("destination")?.focus();
+      return;
+    }
+    enquiry.destination = destination;
     if (submit) { submit.disabled = true; submit.textContent = "Saving enquiry…"; }
     confirmation.textContent = "";
     try {
@@ -478,7 +493,7 @@ if (enquiryForm) {
       link.className = "button darkbutton";
       link.style.width = "100%";
       link.textContent = "Continue in travel chat (optional) ↗";
-      const message = ["Hello Travellpartner! I'd like to enquire about a holiday.", "Enquiry reference: " + (result.enquiryId || ""), "Name: " + enquiry.name, "Phone: " + enquiry.phone, "Destination: " + (enquiry.destination || "Not decided"), "Travel month: " + (enquiry.month || "Flexible"), "Travellers: " + enquiry.travellers, "Details: " + enquiry.message].join("\n");
+      const message = ["Hello Travellpartner! I'd like to enquire about a holiday.", "Enquiry reference: " + (result.enquiryId || ""), "Name: " + enquiry.name, "Phone: " + enquiry.phone, "Destination: " + enquiry.destination, "Travel month: " + (enquiry.month || "Flexible"), "Travellers: " + enquiry.travellers, "Details: " + enquiry.message].join("\n");
       link.href = "#contact"; link.setAttribute("data-travel-chat","");
       
       confirmation.replaceChildren(msg,link);

@@ -109,6 +109,9 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   a=(await call("auth/login","POST",{email:env.ADMIN_EMAIL,password:env.ADMIN_PASSWORD})).token;
   [emp,e]=await makeEmployee(1);[emp2,e2]=await makeEmployee(2);
   await call("admin/crm/reports","GET",undefined,e,401);
+  await call("admin/crm/profitability","GET",undefined,null,401);
+  await call("admin/crm/profitability","GET",undefined,e,401);
+  await call("employee/crm/profitability","GET",undefined,e,403);
   await call("employee/crm/leads","GET",undefined,a,401);
  });
  await t.test("2. Public enquiry, duplicate guard, lead ownership and status",async()=>{
@@ -224,8 +227,10 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
   await crm("accounts/expenses","POST",{case_id:c,category:"Bank / payment fees",payee:"Synthetic vendor",description:"QA fee",amount_minor:50000,paid_on:today,mode:"bank_transfer",reference:"QA-EXP",already_paid:true,not_supplier:true});
   const query="?from="+day(-1)+"&to="+today;
   const mis=await crm("reports"+query);assert.equal(mis.sales.summary.bookings,1);assert.equal(mis.sales.summary.booking_value_minor,total);assert.equal(mis.finance.summary.receipts_period_minor,advance);assert.equal(mis.finance.summary.supplier_paid_period_minor,1000000);assert.equal(mis.finance.summary.reviewed_contribution_minor,3000000);
+  const profit=await crm("profitability"+query+"&basis=completed");assert.equal(profit.confirmed.count,1);assert.equal(profit.completed.count,1);assert.equal(profit.completed.reviewed_count,1);assert.equal(profit.completed.reviewed_gross_profit_minor,3000000);assert.equal(profit.completed.reviewed_contribution_minor,2950000);assert.equal(profit.estimated_operating_result_minor,2950000);assert.equal(profit.details.bookings[0].id,c);
   await crm(p+"/refunds","POST",{payment_id:fp,amount_minor:100000,refunded_on:today,mode:"upi",reference:"QA-REFUND",reason:"Local QA only",already_refunded:true});
   const fin=await crm("accounts"+query);assert.equal(fin.cash.receipts_minor,advance);assert.equal(fin.cash.supplier_paid_minor,1000000);assert.equal(fin.cash.expenses_minor,50000);assert.equal(fin.cash.refunds_minor,100000);assert.equal(fin.cash.net_movement_minor,advance-1000000-50000-100000);
+  const afterProfit=await crm("profitability"+query+"&summary=1");assert.equal(afterProfit.completed.excluded_count,1);assert.equal(afterProfit.completed.reasons.refund,1);assert.equal(afterProfit.estimated_operating_result_minor,null);assert.equal(afterProfit.details,undefined);
   const after=await crm("reports"+query);assert.equal(after.finance.summary.refunds_period_minor,100000);assert.equal(after.finance.summary.retained_current_minor,advance-100000);assert.equal(after.finance.summary.reviewed_contribution_minor,0);assert.equal(after.operations.completed,1);
  });
  await t.test("10. Reassignment, disabled employee and data isolation",async()=>{

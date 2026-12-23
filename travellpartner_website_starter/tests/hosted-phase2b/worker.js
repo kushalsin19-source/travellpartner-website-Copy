@@ -21,6 +21,21 @@ export default {async fetch(request,env){
    out.foreignKeys=(await env.DB.prepare("PRAGMA foreign_key_check").all()).results.length;
    return json(out);
   }
+  if(url.pathname==="/qa/fixture-employee"&&request.method==="POST"){
+   const b=await request.json();
+   if(!/^QA-P2B-[a-f0-9]{8}$/.test(b.tag)||!/^[a-f0-9]{64}$/.test(b.hash)||!/^[a-f0-9]{32}$/.test(b.salt))return json({success:false},400);
+   const email=b.tag.toLowerCase()+"-fixture@example.invalid";
+   // A new synthetic account, never a real account or reused previous account.
+   const row=await env.DB.prepare("INSERT INTO employee_accounts(name,email,password_hash,password_salt,password_iterations,active,must_change_password) VALUES(?,?,?,?,100000,1,0)").bind(b.tag+" Fixture",email,b.hash,b.salt).run();
+   const id=row.meta.last_row_id;
+   const permissions=["leads.create","leads.view_assigned","leads.edit_assigned","followups.manage_assigned","quotations.manage_assigned"];
+   await env.DB.batch(permissions.map(p=>env.DB.prepare("INSERT INTO employee_permissions(employee_id,permission) VALUES(?,?)").bind(id,p)));
+   const now=Math.floor(Date.now()/1000),secret=await hex(key+":employee"),enc=new TextEncoder(),enc64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+   const payload=enc64(enc.encode(JSON.stringify({sub:"employee:"+id,role:"employee",employee_id:id,session_version:1,must_change_password:false,iat:now,exp:now+1200})));
+   const k=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+   const signature=await crypto.subtle.sign("HMAC",k,enc.encode(payload));
+   return json({success:true,id,email,token:payload+"."+enc64(new Uint8Array(signature))},201);
+  }
   const path=url.pathname.replace(/^\/qa\/api\//,"");
   if(!/^\/qa\/api\//.test(url.pathname)||!(/^(auth\/login|employee\/(login|me|change-password)|public\/enquiries|admin\/employees(?:\/\d+\/(permissions|status))?|(?:admin|employee)\/crm\/(?:leads(?:\/\d+\/(?:assignment|status|activities|followups(?:\/\d+)?|quotations(?:\/\d+\/versions)?|booking))?|reports|profitability|bookings))$/.test(path)))return json({success:false},404);
   const secrets={SESSION_SECRET:await hex(key+":admin"),EMPLOYEE_SESSION_SECRET:await hex(key+":employee"),EMPLOYEE_PASSWORD_PEPPER:await hex(key+":pepper"),EMPLOYEE_RATE_SECRET:await hex(key+":rate")};

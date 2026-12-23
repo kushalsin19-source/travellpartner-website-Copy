@@ -146,7 +146,7 @@ const ordered = [...packages].sort((a, b) => {
     const image =
       typeof p.image_url === "string" &&
       (p.image_url.startsWith("https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/") || p.image_url === "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Kanchenjunga_as_seen_from_Gangtok.jpg/960px-Kanchenjunga_as_seen_from_Gangtok.jpg")
-        ? `<img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy">`
+        ? `<img ${window.TPImages ? TPImages.markup(p.image_url, "(max-width:700px) 90vw, (max-width:1100px) 45vw, 360px") : `src="${esc(p.image_url)}"`} alt="${esc(p.title)}" loading="lazy" decoding="async">`
         : `<div class="package-image-placeholder">TRAVELL<br>PARTNER</div>`;
 
     const priceHTML = Number.isFinite(displayPrice)

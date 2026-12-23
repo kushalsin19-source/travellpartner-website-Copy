@@ -25,3 +25,7 @@ https://:preview.:project.pages.dev/*
   Cache-Control: no-cache, must-revalidate
 /destinations.html
   Cache-Control: no-cache, must-revalidate
+
+# Content-addressed public derivatives only. Originals, HTML and CRM caching are unchanged.
+/images/optimized-v1/*
+  Cache-Control: public, max-age=31536000, immutable

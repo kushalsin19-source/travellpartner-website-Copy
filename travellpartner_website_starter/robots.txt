@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /employee
+Disallow: /followups
+Sitemap: https://travellpartner.in/sitemap.xml

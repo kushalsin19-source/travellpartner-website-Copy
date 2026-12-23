@@ -278,8 +278,8 @@ document.getElementById("year").textContent =
 </script>
 
 <script src="destination.js?v=editorial1"></script><script>if(typeof selectedDestination!=="undefined"&&selectedDestination){const d=selectedDestination;const photo=document.getElementById("destinationEditorialPhoto");photo.alt="Travel scenery in "+d.name;photo.onerror=()=>{photo.onerror=null;photo.src=d.image};const photoUrl=destinationKey==="northeast"?d.image:d.image.replace("photo-01.webp","photo-02.webp");photo.decoding="async";if(window.TPImages)TPImages.apply(photo,photoUrl,"(max-width:700px) 90vw, 540px");else photo.src=photoUrl;document.getElementById("destinationStory").textContent=destinationKey==="dubai"?"Spend your mornings exploring architectural icons, afternoons discovering waterfront neighbourhoods and evenings enjoying desert sunsets or dinner by the marina. From family attractions to romantic resort stays, Dubai combines adventure, shopping, culture and relaxation. We tailor your itinerary around your pace, preferred hotel and interests.":"Discover "+d.name+" through a personalised itinerary combining "+d.highlights.join(", ")+". Our team can help balance sightseeing, comfortable accommodation and time to unwind.";}</script>
-<script src="app-catalog-20261216.js?v=20261222-destination-required-phase2a1"></script>
+<script src="app-catalog-20261216.js?v=20261222-destination-required-phase2b"></script>
 
-<a class="tp-float" style="bottom:92px" href="#contact" data-travel-chat aria-label="Open travel assistant">Travel assistant ↗</a><script src="lead-upgrade-assistant-raised.js?v=20261222-destination-required"></script></body>
+<a class="tp-float" style="bottom:92px" href="#contact" data-travel-chat aria-label="Open travel assistant">Travel assistant ↗</a><script src="lead-upgrade-assistant-raised.js?v=20261222-destination-required-phase2b"></script></body>
 </html>
 

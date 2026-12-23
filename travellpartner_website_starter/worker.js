@@ -1,4 +1,5 @@
 import {normalizeLeadDestination} from "./lead-destination-validation.js";
+import {submissionKey,submissionReceipt,receiptGuard,recordReceipt,readReceipt} from "./crm-submission-receipts.js";
 import {crmProfitabilityApi} from "./crm-profitability-api.js";
 import {crmTravelDocumentsApi} from "./crm-travel-documents-api.js";
 import {crmFinanceApi} from "./crm-finance-api.js";
@@ -564,33 +565,25 @@ export default {
             : ""
         ].filter(Boolean).join("\n");
 
-        const saved = await env.DB.prepare(`
-          INSERT INTO enquiries (
-            customer_name,
-            email,
-            phone,
-            destination,
-            travel_date,
-            travellers,
-            message,
-            status
-          )
-          VALUES (?, ?, ?, ?, ?, ?, ?, 'new')
-        `).bind(
-          name,
-          email || null,
-          phone,
-          destination,
-          travelMonth || null,
-          travellers,
-          finalMessage || null
-        ).run();
-
-        return cors(request, json({
-          success: true,
-          message: "Your enquiry has been received",
-          enquiryId: saved.meta.last_row_id
-        }, 201));
+        let key;
+        try { key = submissionKey(body.submission_id); }
+        catch (error) { return cors(request,json({success:false,message:error.message},400)); }
+        const values=[name,email||null,phone,destination,travelMonth||null,travellers,finalMessage||null];
+        // Include the original traveller selection, even where the CRM only stores a count.
+        const receipt=await submissionReceipt("website",key,[values,travellerChoice]);
+        const guard=receiptGuard(receipt);
+        const insert=env.DB.prepare(`
+          INSERT INTO enquiries (customer_name,email,phone,destination,travel_date,travellers,message,status)
+          SELECT ?,?,?,?,?,?,?,'new' WHERE ${guard.sql}
+        `).bind(...values,...guard.values);
+        const saved=receipt?(await env.DB.batch([insert,recordReceipt(env.DB,receipt)]))[0]:await insert.run();
+        // The original enquiry-capture trigger remains the sole producer of website leads.
+        if(!saved.meta.changes){
+          const prior=await readReceipt(env.DB,receipt);
+          if(!prior||prior.conflict)return cors(request,json({success:false,code:"SUBMISSION_CONFLICT",message:"Please start a new enquiry."},409,{"Cache-Control":"no-store"}));
+          return cors(request,json({success:true,message:"Your enquiry has been received",enquiryId:prior.id,replayed:true},201,{"Cache-Control":"no-store"}));
+        }
+        return cors(request,json({success:true,message:"Your enquiry has been received",enquiryId:saved.meta.last_row_id},201,{"Cache-Control":"no-store"}));
 
       } catch (error) {
         console.error("Public enquiry error:", error);

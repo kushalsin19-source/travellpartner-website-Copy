@@ -451,6 +451,13 @@ function normalizeLeadDestination(value) {
 }
 
 // Save the enquiry first; WhatsApp is an optional follow-up.
+function createLeadSubmissionAttempt(){
+ let fingerprint=null,key=null;
+ return {
+  keyFor(payload){const next=JSON.stringify(payload);if(next!==fingerprint){fingerprint=next;key=globalThis.crypto?.randomUUID?.()??null}return key},
+  reset(){fingerprint=null;key=null}
+ };
+}
 const enquiryForm = document.getElementById("enquiryForm");
 if (enquiryForm) {
   const submit = enquiryForm.querySelector('button[type="submit"]');
@@ -462,8 +469,9 @@ if (enquiryForm) {
   confirmation.style.cssText = "margin-top:16px;line-height:1.6";
   enquiryForm.append(confirmation);
   let saved = false;
+  const submissionAttempt=createLeadSubmissionAttempt();
   enquiryForm.addEventListener("input", () => {
-    if (saved) { saved = false; confirmation.replaceChildren(); if(submit) submit.disabled = false; }
+    if (saved) { submissionAttempt.reset(); saved = false; confirmation.replaceChildren(); if(submit) submit.disabled = false; }
   });
   enquiryForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -481,7 +489,7 @@ if (enquiryForm) {
     confirmation.textContent = "";
     try {
       const response = await fetch("https://travellpartner-admin-api.kushalsin19.workers.dev/api/public/enquiries", {
-        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(enquiry)
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({...enquiry,submission_id:submissionAttempt.keyFor(enquiry)})
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "Unable to save enquiry.");

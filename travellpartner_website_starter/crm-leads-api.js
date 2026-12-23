@@ -1,4 +1,6 @@
 import {normalizeLeadDestination} from "./lead-destination-validation.js";
+import {contactPredicate} from "./crm-duplicate-contacts.js";
+import {submissionKey,submissionReceipt,receiptGuard,recordReceipt,readReceipt} from "./crm-submission-receipts.js";
 // Staged module: mount only with server-verified identity.
 const guestKeys=["adult_count","child_count","infant_count"];
 const guestTablePresent=async(db,name="crm_lead_guest_counts")=>Boolean(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(name).first());
@@ -56,28 +58,31 @@ export async function crmLeadsApi(request,env,identity){
  let guests;try{guests=guestBreakdown(b)}catch(e){return reply({success:false,message:e.message},400);}
 
  const source=b.source||"manual";if(!["manual","phone","whatsapp","referral","offline","email"].includes(source))return reply({success:false},400);
- if(b.confirm_repeat!==true){
- const normalize=v=>{const n=String(v??"").replace(/\D/g,"");return n.length===12&&n.startsWith("91")?n.slice(2):n.length===11&&n.startsWith("0")?n.slice(1):n};
- const phone=normalize(b.phone),email=String(b.email??"").trim().toLowerCase();
- let after=0,match=false;
- do{const page=await env.DB.prepare("SELECT id,phone,email FROM crm_leads WHERE id>? ORDER BY id LIMIT 500").bind(after).all();const rows=page.results;match=rows.some(l=>(phone&&normalize(l.phone)===phone)||(email&&String(l.email??"").trim().toLowerCase()===email));if(match||rows.length<500)break;after=rows[rows.length-1].id;}while(true);
- if(match)return reply({success:false,code:"POSSIBLE_REPEAT",message:"A matching customer contact already exists. Confirm this is a separate enquiry before creating it."},409);
- }
- const insert="INSERT INTO crm_leads(customer_name,email,phone,destination,travel_date,travellers,message,source,status,assigned_employee_id) VALUES(?,?,?,?,?,?,?,?,?,?)";
+ // A contact match is only a warning: a confirmed new trip is still a distinct lead.
+ let key;try{key=submissionKey(b.submission_id)}catch(e){return reply({success:false,message:e.message},400);}
  const values=[b.customer_name.trim(),b.email?.trim()||null,b.phone?.trim()||null,destination,b.travel_date?.trim()||null,guests?.total??b.travellers??null,b.message?.trim()||null,source,admin?"new":"assigned",admin?null:identity.id];
+ const receipt=await submissionReceipt(admin?"admin":"employee:"+identity.id,key,[values,guests]);
+ const guard=receiptGuard(receipt),contact=contactPredicate(b.phone,b.email);
+ const repeatGuard=b.confirm_repeat===true?"1":"NOT EXISTS (SELECT 1 FROM crm_leads WHERE "+contact.sql+")";
+ const args=[...values,...guard.values,...(b.confirm_repeat===true?[]:contact.values)];
+ const insert="INSERT INTO crm_leads(customer_name,email,phone,destination,travel_date,travellers,message,source,status,assigned_employee_id) SELECT ?,?,?,?,?,?,?,?,?,? WHERE "+guard.sql+" AND "+repeatGuard;
+ const resolveNoInsert=async()=>{
+  const previous=await readReceipt(env.DB,receipt);
+  if(previous)return previous.conflict?reply({success:false,code:"SUBMISSION_CONFLICT",message:"This submission reference was already used. Please start a new enquiry."},409):reply({success:true,id:previous.id,replayed:true},201);
+  return reply({success:false,code:"POSSIBLE_REPEAT",message:"A matching customer contact already exists. Review the existing lead: if this is a different trip or genuine separate enquiry, confirm to create a new lead."},409);
+ };
+ const statements=[env.DB.prepare(insert).bind(...args)];
  if(guests){
   if(!await guestTablePresent(env.DB)||!await guestTablePresent(env.DB,"crm_lead_guest_ages"))return reply({success:false,message:"Guest breakdown database update is pending. Ask Super Admin to apply the guest counts and ages migration."},503);
-  // Atomic batch: if the breakdown or age insert fails, the lead is not committed.
-  const statements=[
-    env.DB.prepare(insert).bind(...values),
-    env.DB.prepare("INSERT INTO crm_lead_guest_counts(lead_id,adult_count,child_count,infant_count) VALUES(last_insert_rowid(),?,?,?)").bind(...guests.counts)
-  ];
-  if(guests.childAges.length||guests.infantAges.length)statements.push(env.DB.prepare("INSERT INTO crm_lead_guest_ages(lead_id,child_ages_json,infant_ages_json) VALUES(last_insert_rowid(),?,?)").bind(JSON.stringify(guests.childAges),JSON.stringify(guests.infantAges)));
-  const result=await env.DB.batch(statements);
-  return reply({success:true,id:result[0].meta.last_row_id},201);
+  // Conditional child writes follow the lead insert in the same transaction.
+  // If the indexed duplicate guard or replay guard skipped the insert, no children can attach to an old lead.
+  statements.push(env.DB.prepare("INSERT INTO crm_lead_guest_counts(lead_id,adult_count,child_count,infant_count) SELECT last_insert_rowid(),?,?,? WHERE changes()=1").bind(...guests.counts));
+  if(guests.childAges.length||guests.infantAges.length)statements.push(env.DB.prepare("INSERT INTO crm_lead_guest_ages(lead_id,child_ages_json,infant_ages_json) SELECT last_insert_rowid(),?,? WHERE changes()=1").bind(JSON.stringify(guests.childAges),JSON.stringify(guests.infantAges)));
  }
- const row=await env.DB.prepare(insert+" RETURNING id").bind(...values).first();
- return reply({success:true,id:row.id},201);
+ if(receipt)statements.push(recordReceipt(env.DB,receipt));
+ const result=statements.length===1?await statements[0].run():(await env.DB.batch(statements))[0];
+ if(!result.meta.changes)return await resolveNoInsert();
+ return reply({success:true,id:result.meta.last_row_id},201);
  }catch{return reply({success:false,message:"Unable to process lead request"},500);}
 }
 

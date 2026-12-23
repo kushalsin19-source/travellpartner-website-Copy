@@ -58,7 +58,7 @@ CREATE TABLE crm_quotation_share_items (
  share_id INTEGER NOT NULL REFERENCES crm_quotation_shares(id), version_id INTEGER NOT NULL REFERENCES crm_quotation_versions(id), PRIMARY KEY(share_id,version_id)
 );
 `);
-for(const f of ["crm-booking-schema.sql","crm-booking-test-mode.sql","crm-operations-schema.sql","crm-suppliers-schema.sql","crm-finance-schema.sql","crm-travel-documents-schema.sql"])sql.exec(schema(f));
+for(const f of ["crm-booking-schema.sql","crm-booking-test-mode.sql","crm-operations-schema.sql","crm-suppliers-schema.sql","crm-finance-schema.sql","crm-travel-documents-schema.sql","crm-duplicate-phase2b.sql"])sql.exec(schema(f));
 class Stmt{
  constructor(q,a=[]){this.q=q;this.a=a}
  bind(...a){return new Stmt(this.q,a)}

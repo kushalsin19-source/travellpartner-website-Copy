@@ -4,5 +4,5 @@
 CREATE INDEX IF NOT EXISTS tp_perf1_leads_owner ON crm_leads(assigned_employee_id);
 CREATE INDEX IF NOT EXISTS tp_perf1_activities_lead ON crm_lead_activities(lead_id);
 CREATE INDEX IF NOT EXISTS tp_perf1_followups_lead ON crm_followups(lead_id);
-CREATE INDEX IF NOT EXISTS tp_perf1_quotations_lead ON crm_quotations(lead_id);
+-- crm_quotations_lead already exists in live D1; keep it, do not duplicate.
 CREATE INDEX IF NOT EXISTS tp_perf1_followups_pending ON crm_followups(lead_id, due_at) WHERE status='pending';

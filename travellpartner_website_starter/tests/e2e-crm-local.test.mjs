@@ -59,6 +59,7 @@ CREATE TABLE crm_quotation_share_items (
 );
 `);
 for(const f of ["crm-booking-schema.sql","crm-booking-test-mode.sql","crm-operations-schema.sql","crm-suppliers-schema.sql","crm-finance-schema.sql","crm-travel-documents-schema.sql"])sql.exec(schema(f));
+if(process.env.TP_PERFORMANCE_PHASE1==="1")sql.exec(schema("crm-performance-phase1.sql"));
 class Stmt{
  constructor(q,a=[]){this.q=q;this.a=a}
  bind(...a){return new Stmt(this.q,a)}

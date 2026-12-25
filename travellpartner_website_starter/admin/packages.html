@@ -1,0 +1,448 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Package Management | Travellpartner</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f4f6f9;margin:0;padding:24px;color:#222}
+.container{max-width:1100px;margin:auto}
+.panel{background:#fff;padding:24px;border-radius:12px;box-shadow:0 3px 15px #0001;margin-bottom:22px}
+h1,h2{margin-top:0}
+label{display:block;margin:14px 0 6px;font-weight:bold}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;font-size:15px;background:#fff}
+textarea{min-height:90px}
+button{border:0;border-radius:6px;padding:10px 14px;margin:5px 4px 5px 0;cursor:pointer;background:#087e8b;color:white}
+button:disabled{opacity:.5;cursor:wait}
+.secondary{background:#64748b}
+.danger{background:#c0392b}
+.success{background:#198754}
+.status{margin-top:12px;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.card{border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background:white}
+.card img{width:100%;height:180px;object-fit:cover;background:#eee}
+.card-content{padding:16px}
+.card h3{margin:5px 0 10px}
+.muted{color:#64748b;font-size:14px}
+.price{font-weight:bold;font-size:17px;margin:10px 0}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff3cd;color:#856404;font-size:12px}
+.badge.active{background:#d1fae5;color:#065f46}
+.category-badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#e0f2fe;color:#075985;font-size:12px;margin:0 5px 5px 0}
+#preview{display:none;width:100%;max-height:230px;object-fit:cover;margin-top:10px}
+#status{white-space:pre-wrap}
+@media(max-width:600px){body{padding:12px}.panel{padding:16px}}
+.package-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0;padding:16px;background:#f4f6f9;border-radius:8px}.package-filters label{margin:0 0 6px}.package-filters .filter-search{grid-column:1/-1}.package-filters button{align-self:end;margin:0}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="panel">
+<h1>Travellpartner Package Management</h1>
+<p>Manage holiday packages, images, pricing and publishing.</p>
+<button class="secondary" onclick="location.href='dashboard.html'">Back to Dashboard</button>
+<button onclick="loadPackages()">Refresh Packages</button>
+<div class="package-filters" id="packageFilters">
+<div class="filter-search"><label for="filterSearch">Search packages</label><input id="filterSearch" type="search" placeholder="Search title, destination or package ID"></div>
+<div><label for="filterDestination">Destination</label><select id="filterDestination"><option value="">All destinations</option></select></div>
+<div><label for="filterCategory">Category</label><select id="filterCategory"><option value="">All categories</option></select></div>
+<div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option value="active">Active / Published</option><option value="draft">Draft / Unpublished</option></select></div>
+<div><label for="filterSort">Sort by</label><select id="filterSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option><option value="az">Name: A–Z</option></select></div>
+<button type="button" class="secondary" id="resetPackageFilters">Reset filters</button>
+</div>
+<p id="listStatus" class="status" role="status"></p>
+<div id="packageList" class="grid"></div>
+</div>
+
+<div class="panel">
+<h2 id="formHeading">Add New Package</h2>
+
+<form id="packageForm">
+<input type="hidden" id="packageId">
+
+<label>Package Title</label>
+<input id="title" required placeholder="e.g. Kashmir Paradise">
+
+<label>Destination</label>
+<input id="destination" required placeholder="e.g. Kashmir">
+
+<label>Package Category</label>
+<select id="category" required>
+<option value="">Select package category</option>
+<option value="Domestic">Domestic</option>
+<option value="International">International</option>
+<option value="Honeymoon">Honeymoon</option>
+<option value="Uncategorized">Uncategorized (legacy package)</option>
+</select>
+
+<label>Duration</label>
+<input id="duration" required placeholder="5 Nights / 6 Days">
+
+<label>Price (₹)</label>
+<input id="price" type="number" min="0" required>
+
+<label>Offer Price (₹)</label>
+<input id="offerPrice" type="number" min="0">
+
+<label>Description</label>
+<textarea id="description" required></textarea>
+
+<label>Package Image (JPG, PNG or WebP; max 3 MB)</label>
+<input id="image" type="file" accept="image/jpeg,image/png,image/webp">
+<img id="preview" alt="Package preview">
+
+<button id="saveButton" type="submit">Save Package as Draft</button>
+<button type="button" class="secondary" onclick="resetForm()">Cancel / Clear</button>
+<p id="status" class="status" role="status"></p>
+</form>
+</div>
+</div>
+
+<div class="container"><section class="panel" id="advancedPanel" hidden><h2 id="advancedHeading">Advanced package details</h2><p>Save the basic package first. Enter one item per line for lists; itinerary lines should start with the day number.</p><form id="advancedForm"><label for="detail_gallery">Gallery image URLs</label><textarea id="detail_gallery" rows="3"></textarea><label for="detail_highlights">Package highlights</label><textarea id="detail_highlights" rows="3"></textarea><label for="detail_itinerary">Day-wise itinerary</label><textarea id="detail_itinerary" rows="3"></textarea><label for="detail_hotels">Hotel and room details</label><textarea id="detail_hotels" rows="3"></textarea><label for="detail_inclusions">Inclusions</label><textarea id="detail_inclusions" rows="3"></textarea><label for="detail_exclusions">Exclusions</label><textarea id="detail_exclusions" rows="3"></textarea><label for="detail_faqs">FAQs (question and answer)</label><textarea id="detail_faqs" rows="3"></textarea><label for="detail_payment_policy">Payment policy</label><textarea id="detail_payment_policy" rows="3"></textarea><label for="detail_cancellation_policy">Cancellation policy</label><textarea id="detail_cancellation_policy" rows="3"></textarea><label for="detail_seo_title">SEO title</label><textarea id="detail_seo_title" rows="3"></textarea><label for="detail_seo_description">SEO description</label><textarea id="detail_seo_description" rows="3"></textarea><label for="galleryUpload">Add gallery photos (JPG, PNG, WebP; max 3 MB each)</label><input id="galleryUpload" type="file" multiple accept="image/jpeg,image/png,image/webp"><label><input id="detail_featured" type="checkbox" style="width:auto"> Featured package</label><button id="detailSave" type="submit" disabled>Save advanced details</button><button type="button" class="secondary" onclick="document.getElementById('advancedPanel').hidden=true">Close</button><p id="detailStatus" role="status"></p></form></section></div>
+<script>
+const API="https://travellpartner-admin-api.kushalsin19.workers.dev";
+const $=id=>document.getElementById(id);
+
+let packages=[];
+const imageInput=$("image");
+
+function token(){
+  const value=sessionStorage.getItem("travellpartner_admin_token");
+  if(!value) throw new Error("Admin session expired. Please log in again.");
+  return value;
+}
+
+async function api(path,method="GET",body=null){
+  const headers={"Authorization":"Bearer "+token()};
+
+  if(body) headers["Content-Type"]="application/json";
+
+  const response=await fetch(API+path,{
+    method,
+    headers,
+    body:body?JSON.stringify(body):undefined
+  });
+
+  const result=await response.json();
+
+  if(!response.ok||!result.success){
+    throw new Error(result.detail||result.message||"API request failed");
+  }
+
+  return result;
+}
+
+function money(value){
+  return "₹"+Number(value||0).toLocaleString("en-IN");
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+async function loadPackages(){
+  $("listStatus").textContent="Loading packages...";
+
+  try{
+    const result=await api("/api/admin/packages");
+    packages=result.packages||[];
+    refreshFilterOptions();
+    renderPackages();
+  }catch(error){
+    $("listStatus").textContent="ERROR: "+error.message;
+  }
+}
+
+function refreshFilterOptions(){
+  for(const [id,values,label] of [
+    ["filterDestination",packages.map(p=>p.destination||""),"All destinations"],
+    ["filterCategory",packages.map(p=>p.category||"Uncategorized"),"All categories"]
+  ]){
+    const select=$(id), previous=select.value;
+    select.replaceChildren(new Option(label,""));
+    [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b)).forEach(v=>select.add(new Option(v,v)));
+    select.value=[...select.options].some(o=>o.value===previous)?previous:"";
+  }
+}
+function renderPackages(){
+  const list=$("packageList");
+  const q=$("filterSearch").value.trim().toLowerCase();
+  const d=$("filterDestination").value,c=$("filterCategory").value,s=$("filterStatus").value,sort=$("filterSort").value;
+  const visible=packages.filter(p=>
+    (!q||[p.title,p.destination,p.id].some(v=>String(v??"").toLowerCase().includes(q))) &&
+    (!d||p.destination===d) && (!c||(p.category||"Uncategorized")===c) &&
+    (!s||String(p.status||"draft").toLowerCase()===s));
+  const price=p=>Number(p.offer_price||p.price||0);
+  visible.sort((a,b)=>sort==="low"?price(a)-price(b):sort==="high"?price(b)-price(a):sort==="az"?String(a.title||"").localeCompare(String(b.title||"")):sort==="old"?Number(a.id)-Number(b.id):Number(b.id)-Number(a.id));
+  $("listStatus").textContent="Showing "+visible.length+" of "+packages.length+" packages.";
+  if(packages.length&&!visible.length){
+    list.textContent="No matching packages. Try changing or resetting the filters.";
+    return;
+  }
+
+  if(!packages.length){
+    list.innerHTML="<p>No packages found. Add your first package below.</p>";
+    return;
+  }
+
+  list.innerHTML=visible.map(p=>{
+    const active=p.status==="active";
+
+    const image=p.image_url
+      ?'<img src="'+escapeHTML(p.image_url)+'" alt="Package image">'
+      :'<div style="height:180px;background:#eee;display:grid;place-items:center">No image</div>';
+
+    return `
+    <div class="card">
+      ${image}
+      <div class="card-content">
+        <span class="badge ${active?"active":""}">${escapeHTML(p.status||"draft")}</span>
+        <span class="category-badge">${escapeHTML(p.category||"Uncategorized")}</span>
+        <h3>${escapeHTML(p.title)}</h3>
+        <p class="muted">${escapeHTML(p.destination||"")}</p>
+        <p class="muted">${escapeHTML(p.duration)}</p>
+        <div class="price">
+          ${money(p.offer_price||p.price)}
+          ${p.offer_price?'<del class="muted">'+money(p.price)+'</del>':""}
+        </div>
+        <p>${escapeHTML(p.description)}</p>
+
+        <button onclick="editPackage(${Number(p.id)})">Edit</button><button onclick="openDetails(${Number(p.id)})">Advanced Details</button>
+
+        ${active
+          ?'<button class="secondary" onclick="changeStatus('+Number(p.id)+',\'unpublish\')">Unpublish</button>'
+          :'<button class="success" onclick="changeStatus('+Number(p.id)+',\'approve\')">Approve / Publish</button>'}
+
+        <button class="danger" onclick="deletePackage(${Number(p.id)})">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function editPackage(id){
+  const p=packages.find(item=>Number(item.id)===id);
+  if(!p)return;
+
+  $("packageId").value=p.id;
+  $("title").value=p.title||"";
+  $("destination").value=p.destination||"";
+  $("category").value=p.category||"Uncategorized";
+  $("duration").value=p.duration||"";
+  $("price").value=p.price??0;
+  $("offerPrice").value=p.offer_price??"";
+  $("description").value=p.description||"";
+
+  $("preview").src=p.image_url||"";
+  $("preview").style.display=p.image_url?"block":"none";
+
+  $("formHeading").textContent="Edit Package #"+p.id;
+  $("saveButton").textContent="Update Package";
+  $("status").textContent="Editing package. Select a new image only if you want to replace the existing image.";
+
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+async function changeStatus(id,action){
+  const message=action==="approve"
+    ?"Approve and publish this package?"
+    :"Unpublish this package?";
+
+  if(!confirm(message))return;
+
+  try{
+    await api("/api/admin/packages/"+id+"/"+action,"POST",{});
+    $("listStatus").textContent="Package status updated successfully.";
+    await loadPackages();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+async function deletePackage(id){
+  if(!confirm("Permanently delete this package? This cannot be undone."))return;
+
+  try{
+    await api("/api/admin/packages/"+id,"DELETE");
+    await loadPackages();
+    $("listStatus").textContent="Package deleted successfully.";
+
+    if(Number($("packageId").value)===id)resetForm();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+function resetForm(){
+  $("packageForm").reset();
+  $("packageId").value="";
+  $("preview").style.display="none";
+  $("formHeading").textContent="Add New Package";
+  $("saveButton").textContent="Save Package as Draft";
+  $("status").textContent="";
+}
+
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result.split(",")[1]);
+    reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+imageInput.addEventListener("change",()=>{
+  const file=imageInput.files[0];
+
+  if(!file){
+    $("preview").style.display="none";
+    return;
+  }
+
+  if(file.size>3*1024*1024||
+     !["image/jpeg","image/png","image/webp"].includes(file.type)){
+    imageInput.value="";
+    $("preview").style.display="none";
+    $("status").textContent="Choose a JPG, PNG or WebP image up to 3 MB.";
+    return;
+  }
+
+  $("preview").src=URL.createObjectURL(file);
+  $("preview").style.display="block";
+});
+
+$("packageForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  const button=$("saveButton");
+  button.disabled=true;
+
+  try{
+    const id=$("packageId").value;
+    let imageUrl=null;
+    const file=imageInput.files[0];
+
+    if(file){
+      $("status").textContent="Uploading image to GitHub...";
+
+      const upload=await api("/api/admin/upload-image","POST",{
+        mimeType:file.type,
+        data:await fileToBase64(file)
+      });
+
+      imageUrl=upload.imageUrl;
+    }
+
+    const body={
+      title:$("title").value.trim(),
+      destination:$("destination").value.trim(),
+      category:$("category").value,
+      duration:$("duration").value.trim(),
+      price:$("price").value,
+      offerPrice:$("offerPrice").value,
+      description:$("description").value.trim()
+    };
+
+    if(!body.category){
+      throw new Error("Please select a package category.");
+    }
+
+    if(imageUrl)body.imageUrl=imageUrl;
+
+    if(id){
+      $("status").textContent="Updating package...";
+      await api("/api/admin/packages/"+id,"PUT",body);
+      $("status").textContent="Package updated successfully.";
+    }else{
+      if(!imageUrl){
+        throw new Error("Please select a package image.");
+      }
+
+      $("status").textContent="Saving new package...";
+
+      const result=await api("/api/admin/packages","POST",{
+        ...body,
+        imageUrl
+      });
+
+      $("status").textContent="Package saved as DRAFT. Package ID: "+result.packageId;
+    }
+
+    resetForm();
+    await loadPackages();
+
+  }catch(error){
+    $("status").textContent="ERROR: "+error.message;
+  }finally{
+    button.disabled=false;
+  }
+});
+
+let detailId=null;
+let detailRequest=0;
+const detailLists=["gallery","highlights","itinerary","hotels","inclusions","exclusions","faqs"];
+const detailTexts=["payment_policy","cancellation_policy","seo_title","seo_description"];
+async function openDetails(id){
+  const seq=++detailRequest;
+  detailId=null;
+  $("advancedPanel").hidden=false;
+  $("advancedHeading").textContent="Advanced details — package #"+id;
+  $("advancedForm").reset();
+  $("detailSave").disabled=true;
+  $("detailStatus").textContent="Loading details...";
+  $("advancedPanel").scrollIntoView({behavior:"smooth"});
+  try{
+    const result=await api("/api/admin/packages/"+id+"/details");
+    if(seq!==detailRequest)return;
+    const d=result.details;
+    for(const k of detailLists)$("detail_"+k).value=(d[k]||[]).join("\n");
+    for(const k of detailTexts)$("detail_"+k).value=d[k]||"";
+    $("detail_featured").checked=!!d.featured;
+    detailId=id;
+    $("detailSave").disabled=false;
+    $("detailStatus").textContent="Ready to edit.";
+  }catch(e){if(seq===detailRequest)$("detailStatus").textContent=e.message;}
+}
+$("advancedForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!detailId)return;
+  const id=detailId,seq=detailRequest;
+  $("detailSave").disabled=true;
+  try{
+    const body={};
+    for(const k of detailLists)body[k]=$("detail_"+k).value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+    for(const k of detailTexts)body[k]=$("detail_"+k).value.trim();
+    body.featured=$("detail_featured").checked;
+    const files=Array.from($("galleryUpload").files);
+    if(files.some(f=>f.size>3*1024*1024||!["image/jpeg","image/png","image/webp"].includes(f.type)))throw Error("Each photo must be JPG, PNG or WebP and at most 3 MB.");
+    if(body.gallery.length+files.length>100)throw Error("Maximum 100 gallery images.");
+    for(const file of files){
+      $("detailStatus").textContent="Uploading gallery photo...";
+      const upload=await api("/api/admin/upload-image","POST",{mimeType:file.type,data:await fileToBase64(file)});
+      body.gallery.push(upload.imageUrl);
+      if(seq===detailRequest)$("detail_gallery").value=body.gallery.join("\n");
+    }
+    if(seq===detailRequest)$("galleryUpload").value="";
+    await api("/api/admin/packages/"+id+"/details","PUT",body);
+    if(seq===detailRequest)$("detailStatus").textContent="Advanced details saved successfully.";
+  }catch(e){if(seq===detailRequest)$("detailStatus").textContent="ERROR: "+e.message;}
+  finally{if(seq===detailRequest)$("detailSave").disabled=false;}
+});
+$("filterSearch").addEventListener("input",renderPackages);
+["filterDestination","filterCategory","filterStatus","filterSort"].forEach(id=>$(id).addEventListener("change",renderPackages));
+$("resetPackageFilters").addEventListener("click",()=>{
+  ["filterSearch","filterDestination","filterCategory","filterStatus"].forEach(id=>$(id).value="");
+  $("filterSort").value="new";
+  renderPackages();
+});
+loadPackages();
+</script>
+</body>
+</html>

@@ -89,7 +89,7 @@ export async function crmQuotationsApi(request,env,identity){
  if(new URL(request.url).pathname==="/api/admin/crm/general-terms")return generalTermsApi(request,env,identity);
  if(new URL(request.url).pathname==="/api/admin/crm/cancellation-terms")return cancellationTermsApi(request,env,identity);
  if(new URL(request.url).pathname==="/api/admin/crm/payment-settings")return paymentSettingsApi(request,env,identity);
- const url=new URL(request.url),m=url.pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/quotations$/);
+ const url=new URL(request.url),m=url.pathname.match(/^\/api\/(admin|employee)\/crm\/leads\/(\d+)\/quotations(\/context)?$/);
  if(!m)return quotationVersions(request,env,identity);
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
  const admin=m[1]==="admin"&&identity?.sub==="admin";
@@ -100,6 +100,12 @@ export async function crmQuotationsApi(request,env,identity){
  const guard="id=? AND (?=1 OR assigned_employee_id=?)",args=[id,admin?1:0,admin?null:identity.id];
  try{
  if(!await db.prepare("SELECT id FROM crm_leads WHERE "+guard).bind(...args).first())return reply({success:false},404);
+ if(m[3]){
+  if(!employee)return reply({success:false},403);
+  if(request.method!=="GET")return reply({success:false},405);
+  const settings=await readPaymentSettings(db);
+  return reply({success:true,settings:settings?{advance_percent:settings.advance_percent}:null});
+ }
  if(request.method==="GET"){
  const after=Number(url.searchParams.get("after")||0);if(!Number.isSafeInteger(after)||after<0)return reply({success:false},400);
  const r=await db.prepare("SELECT q.id,q.title,q.created_by,q.created_at FROM crm_quotations q WHERE q.lead_id=? AND q.id>? AND EXISTS(SELECT 1 FROM crm_leads WHERE "+guard+") ORDER BY q.id LIMIT 101").bind(id,after,...args).all();
@@ -184,4 +190,5 @@ async function quotationVersions(request,env,identity){
  return row?reply({success:true,...row,selling_price_minor:total},201):reply({success:false,message:"Quotation changed or accepted; reload before revising"},409);
  }catch{return reply({success:false,message:"Unable to process quotation version"},500)}
 }
+
 

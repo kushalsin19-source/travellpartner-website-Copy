@@ -143,8 +143,27 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
  await t.test("4. Quotation pricing, version history and acceptance",async()=>{
   await crm("payment-settings","PUT",{beneficiary:"QA ONLY",bank_name:"Synthetic",account_number:"0000000000",ifsc:"TEST0000000",branch:"QA",upi_id:"",instructions:"Do not pay",advance_percent:25});
   await crm("company-information","PUT",{name:"Travellpartner QA",phone:"0000000000",email:"qa@example.invalid",website:"https://example.invalid"});
+  const context=lp()+"/quotations/context";
+  assert.deepEqual((await ec(context)).settings,{advance_percent:25});
+  await call("employee/crm/"+context,"GET",undefined,e2,404);
+  await ec(context,"PUT",{advance_percent:99},405);
+  await call("employee/crm/payment-settings","GET",undefined,e,404);
+  await call("admin/crm/payment-settings","GET",undefined,e,401);
   const q=(await ec(lp()+"/quotations","POST",{title:"Goa QA"},201)).id;
   const p=lp()+"/quotations/"+q+"/versions";
+  await call("employee/crm/"+p,"GET",undefined,e2,404);
+  await call("employee/crm/"+p,"POST",{base_version:0,package_snapshot:quote},e2,404);
+  // Employee 2 temporarily owns this lead but lacks quotation permission.
+  await crm(lp()+"/assignment","PUT",{employee_id:emp2});
+  await admin("employees/"+emp2+"/permissions","PUT",{permissions:perms.filter(x=>x!=="quotations.manage_assigned")});
+  e2=(await call("employee/login","POST",{email:"employee2@example.invalid",password:"Synthetic-new-Password!"})).token;
+  await call("employee/crm/"+context,"GET",undefined,e2,403);
+  await call("employee/crm/"+p,"GET",undefined,e2,403);
+  await call("employee/crm/"+lp()+"/quotations","POST",{title:"Forbidden"},e2,403);
+  await admin("employees/"+emp2+"/permissions","PUT",{permissions:perms});
+  e2=(await call("employee/login","POST",{email:"employee2@example.invalid",password:"Synthetic-new-Password!"})).token;
+  await crm(lp()+"/assignment","PUT",{employee_id:emp});
+  await call("employee/crm/"+context,"GET",undefined,e2,404);
   const v1=await ec(p,"POST",{base_version:0,package_snapshot:quote},201);
   assert.equal(v1.selling_price_minor,10500000);
   v=await ec(p,"POST",{base_version:1,revision_reason:"QA discount",package_snapshot:{...quote,pricing:{...quote.pricing,discount_minor:1000000}}},201);
@@ -356,4 +375,5 @@ test("Complete Worker API journey, isolated synthetic CRM",async t=>{
  });
  console.log("Worker API responses checked:",checks);
 });
+
 

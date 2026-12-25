@@ -18,7 +18,7 @@ export default {async fetch(req,env){
    const adminToken=(await call("auth/login","POST",{email,password})).token,tag=crypto.randomUUID().slice(0,12);
    async function employee(n,permissions){const e="quotation-"+tag+"-"+n+"@example.invalid",original=crypto.randomUUID()+"!Aa",revised=crypto.randomUUID()+"!Bb";const id=(await call("admin/employees","POST",{name:"Synthetic quote QA "+n+" "+tag,email:e,password:original},adminToken)).employee.id;await call("admin/employees/"+id+"/permissions","PUT",{permissions},adminToken);await call("admin/employees/"+id+"/status","PUT",{active:true},adminToken);const first=(await call("employee/login","POST",{email:e,password:original})).token;await call("employee/change-password","POST",{currentPassword:original,newPassword:revised},first);return {id,token:(await call("employee/login","POST",{email:e,password:revised})).token}}
    const employee1=await employee(1,["leads.view_assigned","leads.create","quotations.manage_assigned"]),employee2=await employee(2,["leads.view_assigned","leads.create"]);
-   const leadId=(await call("employee/crm/leads","POST",{customer_name:"Synthetic Quote Guest "+tag,destination:"Goa",travel_date:"2027-05-01",travellers:2,source:"manual"},employee1.token)).id;
+   const leadId=(await call("employee/crm/leads","POST",{customer_name:"Synthetic Quote Guest "+tag,email:"quote-guest-"+tag+"@example.invalid",destination:"Goa",travel_date:"2027-05-01",travellers:2,source:"manual"},employee1.token)).id;
    return json({success:true,adminToken,employeeToken:employee1.token,leadId,employeeId:employee1.id,otherId:employee2.id},200,{"Set-Cookie":secure(key)})
   }
   if(!p.startsWith("/api/"))return json({success:false},404);

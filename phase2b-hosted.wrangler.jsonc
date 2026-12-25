@@ -1,0 +1,10 @@
+{
+ "name":"travellpartner-phase2b-api-staging",
+ "main":"quote-stage/worker.js",
+ "compatibility_date":"2026-12-04",
+ "workers_dev":true,
+ "preview_urls":false,
+ "observability":{"enabled":true},
+ "d1_databases":[{"binding":"DB","database_name":"travellpartner-crm-smoke-staging","database_id":"94321600-99b8-46df-8f9f-5cf5eb778d27"}],
+ "assets":{"directory":"./quote-stage-assets","binding":"ASSETS","run_worker_first":true}
+}

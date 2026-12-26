@@ -5,9 +5,9 @@
 <script src="/analytics.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Thoughtfully planned domestic and international holidays with Travellpartner.">
-<meta name="theme-color" content="#10283b">
-<title>Holiday package | Travellpartner</title>
+<meta name="description" content="Thoughtfully planned domestic and international holidays with TravelYaro.">
+<meta name="theme-color" content="#30368b">
+<title>Holiday package | TravelYaro</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,35 +17,22 @@
 <link rel="stylesheet" href="lead-upgrade.css?v=phase2a1">
 <script src="/image-variants-v1.js?v=phase2a1"></script>
 <script src="/image-performance-v1.js?v=phase2a1"></script>
+<link rel="stylesheet" href="travelyaro-public.css?v=20261226-1">
+<link rel="icon" type="image/webp" href="images/travelyaro/icon.webp">
 </head>
 
-<body>
+<body class="ty-public">
 
-<div class="topline">
-Thoughtfully planned holidays. Personal travel assistance.
-<a href="#contact">Plan your next escape →</a>
-</div>
-
-<header class="header">
-
-
-<a class="brand" href="index.html">
-  <img
-    src="images/brand-minimal.svg"
-    alt="Travellpartner - Explore Experience Enjoy"
-    width="410" height="92" class="brand-logo"
-  >
-</a>
-
-<button class="menu" aria-label="Toggle navigation">☰</button>
-
-<nav id="nav">
-<a href="destinations.html">Destinations</a>
-<a href="holidays.html">Holiday packages</a>
-<a href="index.html#why">Why us</a>
-<a href="index.html#about">About</a>
-<a class="tp-quote" href="#contact" data-travel-chat>Free quote</a><a class="navbutton" href="index.html#contact" data-plan>Plan my trip</a>
-</nav>
+<header class="header ty-header">
+  <a class="brand" href="/" aria-label="TravelYaro home"><img src="images/travelyaro/logo.webp" alt="TravelYaro — Your Friend in Every Journey" class="brand-logo" width="780" height="169"></a>
+  <button class="menu" aria-label="Toggle navigation" aria-controls="nav" aria-expanded="false">☰</button>
+  <nav id="nav">
+    <a href="/destinations.html">Destinations <span aria-hidden="true" class="ty-chevron">⌄</span></a>
+    <a href="/holidays.html">Holiday Packages</a>
+    <a href="/#about">About Us</a>
+    <a href="/#contact">Contact</a>
+    <a class="navbutton" href="/#contact" data-plan>Plan my trip</a>
+  </nav>
 </header>
 
 <main>
@@ -102,7 +89,7 @@ Thoughtfully planned holidays. Personal travel assistance.
 </label>
 
 <button class="button darkbutton" type="submit">Submit my enquiry</button>
-<small class="formnote">By submitting, you agree that Travellpartner may contact you about this trip by phone or WhatsApp. You can also use our website travel assistant.</small>
+<small class="formnote">By submitting, you agree that the TravelYaro team (Travellpartner) may contact you about this trip by phone or WhatsApp. You can also use our website travel assistant.</small>
 </form>
 </section>
 
@@ -116,8 +103,8 @@ Thoughtfully planned holidays. Personal travel assistance.
     <div class="pf-brand">
       <a href="/">
         <img
-          src="images/brand-minimal-light.svg"
-          alt="Travellpartner - Explore Experience Enjoy"
+          src="images/travelyaro/logo.webp"
+          alt="TravelYaro — Your Friend in Every Journey"
           width="410" height="92" class="pf-logo"
         >
       </a>
@@ -232,7 +219,7 @@ Thoughtfully planned holidays. Personal travel assistance.
     <div class="pf-copyright">
       <span class="pf-icon">✦</span>
       © <span id="year"></span>
-      Travellpartner. All rights reserved.
+      TravelYaro. All rights reserved.
     </div>
 
     <div class="pf-bottom-links">
@@ -261,8 +248,9 @@ document.getElementById("year").textContent =
 </script>
 
 
-<script src="app-catalog-20261216.js?v=20261222-destination-required-phase2a1"></script><script src="package-catalog-20261216.js?v=phase2a2"></script>
+<script src="app-catalog-20261216.js?v=20261226-ty-preview"></script><script src="package-catalog-20261216.js?v=20261226-ty-preview"></script>
 
 <a class="tp-float" style="bottom:92px" href="#contact" data-travel-chat aria-label="Open travel assistant">Travel assistant ↗</a><script src="lead-upgrade-assistant-raised.js?v=20261222-destination-required"></script></body>
 </html>
+
 

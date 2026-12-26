@@ -113,7 +113,7 @@ function render(packages) {
   const sortMode =
   document.getElementById("tp-sort")?.value || "price-asc";
 
-const ordered = [...packages].sort((a, b) => {
+const ordered = document.body.classList.contains("ty-home") ? [...packages] : [...packages].sort((a, b) => {
   if (sortMode === "shortest" || sortMode === "longest") {
     return comparePackageDuration(a, b, sortMode === "longest");
   }
@@ -147,7 +147,7 @@ const ordered = [...packages].sort((a, b) => {
       typeof p.image_url === "string" &&
       (p.image_url.startsWith("https://raw.githubusercontent.com/kushalsin19-source/travellpartner-website-Copy/") || p.image_url === "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Kanchenjunga_as_seen_from_Gangtok.jpg/960px-Kanchenjunga_as_seen_from_Gangtok.jpg")
         ? `<img ${window.TPImages ? TPImages.markup(p.image_url, "(max-width:700px) 90vw, (max-width:1100px) 45vw, 360px") : `src="${esc(p.image_url)}"`} alt="${esc(p.title)}" loading="lazy" decoding="async">`
-        : `<div class="package-image-placeholder">TRAVELL<br>PARTNER</div>`;
+        : `<div class="package-image-placeholder">TRAVEL<br>YARO</div>`;
 
     const priceHTML = Number.isFinite(displayPrice)
       ? `
@@ -160,6 +160,16 @@ const ordered = [...packages].sort((a, b) => {
     const message =
       `Hello Travellpartner, I am interested in ${p.title}. Please share details.`;
 
+    if (document.body.classList.contains("ty-home")) {
+      return `<article class="card ty-package-card">
+        <a class="card-image" href="package.html?id=${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">${image}</a>
+        <div class="card-body">
+          <div class="ty-package-title"><h3><a href="package.html?id=${encodeURIComponent(p.id)}">${esc(p.destination || p.title)}</a></h3><span class="ty-duration">${esc(p.duration || "Custom")}</span></div>
+          <p class="ty-package-name">${esc(p.title)}</p>
+          <div class="card-bottom"><div class="ty-price-line"><span>From</span>${priceHTML}</div><a class="ty-card-arrow" href="package.html?id=${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">→</a></div>
+        </div>
+      </article>`;
+    }
     return `
       <article class="card">
         <div class="card-image">
@@ -402,7 +412,21 @@ async function loadPackages() {
 refreshDestinationChoices(data.packages);
 const homepage = !!document.getElementById('destinationFilters') && !window.travellpartnerDestination && !window.tpApplyFilters;
 const featured = data.packages.filter(p => Number(p.featured) === 1);
-const visible = homepage ? (featured.length ? featured : data.packages).slice(0,6) : data.packages;
+const travelYaroHome = homepage && document.body.classList.contains('ty-home');
+const preferred = ["goa", "bali", "kashmir"];
+const curated = [];
+if (travelYaroHome) {
+  for (const destination of preferred) {
+    const matches = data.packages.filter(p => String(p.destination || "").trim().toLowerCase() === destination);
+    const choice = matches.find(p => Number(p.featured) === 1) || matches.sort((a,b) => sellingPrice(a)-sellingPrice(b))[0];
+    if (choice) curated.push(choice);
+  }
+  for (const p of [...featured, ...data.packages]) {
+    if (curated.length >= 3) break;
+    if (!curated.some(c => String(c.id) === String(p.id) || String(c.destination).toLowerCase() === String(p.destination).toLowerCase())) curated.push(p);
+  }
+}
+const visible = travelYaroHome ? curated : homepage ? (featured.length ? featured : data.packages).slice(0,6) : data.packages;
 window.travellpartnerPackages = visible;
 
 // Generate destination filters from live packages
@@ -427,12 +451,14 @@ render(window.travellpartnerDestination
 
 // Mobile navigation
 document.querySelector(".menu").addEventListener("click", () => {
-  document.getElementById("nav").classList.toggle("open");
+  const opened = document.getElementById("nav").classList.toggle("open");
+  document.querySelector(".menu").setAttribute("aria-expanded", String(opened));
 });
 
 document.querySelectorAll("nav a").forEach(link => {
   link.addEventListener("click", () => {
     document.getElementById("nav").classList.remove("open");
+    document.querySelector(".menu").setAttribute("aria-expanded", "false");
   });
 });
 
@@ -456,7 +482,7 @@ if (enquiryForm) {
   const submit = enquiryForm.querySelector('button[type="submit"]');
   const note = enquiryForm.querySelector(".formnote");
   if (submit) submit.textContent = "Submit my enquiry";
-  if (note) note.textContent = "By submitting, you agree that Travellpartner may contact you about this trip by phone or WhatsApp. You can also use our website travel assistant.";
+  if (note) note.textContent = "By submitting, you agree that the TravelYaro team (Travellpartner) may contact you about this trip by phone or WhatsApp. You can also use our website travel assistant.";
   const confirmation = document.createElement("div");
   confirmation.setAttribute("role","status");
   confirmation.style.cssText = "margin-top:16px;line-height:1.6";
@@ -509,4 +535,5 @@ if (enquiryForm) {
 setupCustomDestinationEnquiries();
 window.travellpartnerPackages = [];
 if (!grid.hidden && !grid.closest('[hidden]')) loadPackages();
+
 

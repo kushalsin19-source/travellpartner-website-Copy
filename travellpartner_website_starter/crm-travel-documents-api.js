@@ -1,3 +1,4 @@
+import {canDocumentsView,granted} from "./employee-permissions.js";
 // Customer travel documents. Append-only revisions; no send, payment, or booking mutation.
 const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const fail=(message,status=400)=>reply({success:false,message},status);
@@ -138,7 +139,7 @@ async function save(db,args,id,actor,request){
 export async function crmTravelDocumentsApi(request,env,identity){
  const url=new URL(request.url),m=url.pathname.match(/^\/api\/(admin|employee)\/crm\/travel-documents(?:\/(\d+)(?:\/(history|revisions\/(\d+)))?)?$/);
  if(!m)return null;
- const admin=m[1]==="admin"&&identity?.sub==="admin",employee=m[1]==="employee"&&identity?.role==="employee"&&positive(identity.id)&&identity.must_change_password===false&&identity.permissions?.includes("bookings.manage_assigned");
+ const admin=m[1]==="admin"&&identity?.sub==="admin",employee=m[1]==="employee"&&identity?.role==="employee"&&positive(identity.id)&&identity.must_change_password===false&&(request.method==="GET"?canDocumentsView(identity):granted(identity,"documents.manage_assigned"));
  if(!admin&&!employee)return fail("Travel documents access unavailable.",403);
  const args=[admin?1:0,admin?null:identity.id],db=env.DB;
  try{
@@ -155,3 +156,4 @@ export async function crmTravelDocumentsApi(request,env,identity){
   return fail("Method not allowed.",405);
  }catch(e){if(e instanceof Invalid)return fail(e.message);console.error("Travel documents request failed",{kind:/no such (table|column)/i.test(String(e?.message))?"missing_schema":"query_or_runtime"});return fail("Travel documents could not be loaded or saved. Check deployment and retry.",503)}
 }
+

@@ -68,8 +68,8 @@ test("same-day reciprocal flights can be recognized and historical unstructured 
  assert.deepEqual(check(p),{errors:[],warnings:[]});assert.deepEqual(check({destination:"Goa",travel_date:"January 2027",itinerary:"Legacy"}),{errors:[],warnings:[]});
 });
 test("date guard is wired to builder, share, export and acceptance without adding anything to the printable article",()=>{
- const page=readFileSync(new URL("../admin/crm.html",import.meta.url),"utf8");
- for(const action of ['saving the quotation','PDF export','WhatsApp sharing','booking acceptance']) assert.ok(page.includes('confirmQuotationTravelDates('+(action==="saving the quotation"?"snapshot":"p")+',"'+action+'")'),action);
+ const page=readFileSync(new URL("../quotation-builder.js",import.meta.url),"utf8");
+ for(const action of ['saving the quotation','PDF export','Word export','WhatsApp sharing','booking acceptance']) assert.ok(page.includes('confirmQuotationTravelDates('+(action==="saving the quotation"?"snapshot":"p")+',"'+action+'")'),action);
  assert.ok(page.includes('d.insertBefore(dateNotice,doc)'));
  assert.ok(!page.includes('doc.append(dateNotice)'));
  assert.ok(page.includes('downloadPremiumQuotationV14(doc,'));
@@ -78,3 +78,4 @@ test("date guard is wired to builder, share, export and acceptance without addin
   assert.match(api,/import \{validateQuotationTravelDates\}/);assert.match(api,/if\(dateReview\.errors\.length\)/);
  }
 });
+

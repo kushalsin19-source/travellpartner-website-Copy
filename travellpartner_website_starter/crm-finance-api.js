@@ -1,3 +1,4 @@
+import {granted} from "./employee-permissions.js";
 // Super Admin-only Accounts & Finance. No transfer/refund, cancellation, or tax-invoice issuance.
 const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const fail=(message,status=400)=>reply({success:false,message},status);
@@ -38,8 +39,8 @@ const caseSelect=`SELECT c.id,c.lead_id,c.booking_code,c.confirmed_at,c.accepted
  FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id LEFT JOIN crm_finance_invoices i ON i.case_id=c.id`;
 function normalize(row){return {...row,retained_minor:row.gross_received_minor-row.refunded_minor,original_balance_minor:Math.max(0,row.total_minor-row.gross_received_minor)}}
 function paged(rows){return {items:rows.slice(0,100),next_after:rows.length>100?rows[99].id:null}}
-const auditNew=(db,table,type,caseId,action,summary)=>db.prepare("INSERT INTO crm_finance_audit(case_id,entity_type,entity_id,action,summary,actor) SELECT ?,?,id,?,?,'admin' FROM "+table+" WHERE id=last_insert_rowid() AND changes()=1").bind(caseId,type,action,summary);
-const auditExisting=(db,caseId,type,id,action,summary)=>db.prepare("INSERT INTO crm_finance_audit(case_id,entity_type,entity_id,action,summary,actor) SELECT ?,?,?,?,?,'admin' WHERE changes()=1").bind(caseId,type,id,action,summary);
+const auditNew=(db,actor,table,type,caseId,action,summary)=>db.prepare("INSERT INTO crm_finance_audit(case_id,entity_type,entity_id,action,summary,actor) SELECT ?,?,id,?,?,? FROM "+table+" WHERE id=last_insert_rowid() AND changes()=1").bind(caseId,type,action,summary,actor);
+const auditExisting=(db,actor,caseId,type,id,action,summary)=>db.prepare("INSERT INTO crm_finance_audit(case_id,entity_type,entity_id,action,summary,actor) SELECT ?,?,?,?,?,? WHERE changes()=1").bind(caseId,type,id,action,summary,actor);
 async function write(db,statement,audit){
  const result=await db.batch([statement,audit]);
  if(result[0].meta.changes!==1)return fail("Record changed, is unavailable, or amount exceeds the available verified payment. Refresh and retry.",409);
@@ -113,40 +114,40 @@ function contribution(b,r){
  if(!Number.isSafeInteger(estimate))return unavailable("Amount exceeds the supported estimate range.");
  return {available:true,net_sales_minor:net,supplier_cost_minor:r.supplier_cost_minor,direct_expenses_minor:b.direct_expenses_minor,estimated_contribution_minor:estimate};
 }
-async function recordRefund(db,id,b){
+async function recordRefund(db,id,b,actor="admin"){
  if(b.already_refunded!==true)throw new Invalid("Confirm this refund has already been made. This action does not transfer money.");
  if(!positive(b.payment_id))throw new Invalid("Select a verified payment.");
  const amt=amount(b.amount_minor),date=checkDate(b.refunded_on,"refund date"),mode=choice(b.mode,MODES,"refund mode"),ref=str(b.reference,150,"refund reference"),reason=str(b.reason,2000,"reason");
  const stmt=db.prepare(`INSERT INTO crm_finance_refunds(case_id,payment_id,amount_minor,refunded_on,mode,reference,reason,recorded_by)
- SELECT c.id,p.id,?,?,?,?,?,'admin' FROM crm_booking_cases c JOIN crm_booking_payments p ON p.case_id=c.id
+ SELECT c.id,p.id,?,?,?,?,?,? FROM crm_booking_cases c JOIN crm_booking_payments p ON p.case_id=c.id
  WHERE c.id=? AND ${live} AND p.id=? AND p.status='verified' AND p.paid_on<=?
  AND ?<=p.amount_minor-COALESCE((SELECT SUM(r.amount_minor) FROM crm_finance_refunds r WHERE r.payment_id=p.id AND r.voided_at IS NULL),0)`)
- .bind(amt,date,mode,ref,reason,id,b.payment_id,date,amt);
- return write(db,stmt,auditNew(db,"crm_finance_refunds","refund",id,"recorded","Recorded already-completed customer refund."));
+ .bind(amt,date,mode,ref,reason,actor,id,b.payment_id,date,amt);
+ return write(db,stmt,auditNew(db,actor,"crm_finance_refunds","refund",id,"recorded","Recorded already-completed customer refund."));
 }
-async function voidRefund(db,id,rid,b){
+async function voidRefund(db,id,rid,b,actor="admin"){
  if(b.correction_confirmed!==true)throw new Invalid("Confirm this is a ledger correction, not a reversal of a real transfer.");
  const reason=str(b.reason,2000,"correction reason");
- const stmt=db.prepare("UPDATE crm_finance_refunds SET voided_at=CURRENT_TIMESTAMP,voided_by='admin',void_reason=? WHERE id=? AND case_id=? AND voided_at IS NULL AND "+refundGuard).bind(reason,rid,id);
- return write(db,stmt,auditExisting(db,id,"refund",rid,"voided",reason));
+ const stmt=db.prepare("UPDATE crm_finance_refunds SET voided_at=CURRENT_TIMESTAMP,voided_by=?,void_reason=? WHERE id=? AND case_id=? AND voided_at IS NULL AND "+refundGuard).bind(actor,reason,rid,id);
+ return write(db,stmt,auditExisting(db,actor,id,"refund",rid,"voided",reason));
 }
 async function expenses(db,url){
  const [from,to]=range(url),cursor=after(url);
  const rows=await all(db,`SELECT x.*,c.booking_code,l.customer_name FROM crm_finance_expenses x LEFT JOIN crm_booking_cases c ON c.id=x.case_id LEFT JOIN crm_leads l ON l.id=c.lead_id WHERE (x.case_id IS NULL OR (${confirmed})) AND x.id>? AND x.paid_on BETWEEN ? AND ? ORDER BY x.id LIMIT 101`,cursor,from,to);
  return reply({success:true,...paged(rows)});
 }
-async function recordExpense(db,b){
+async function recordExpense(db,b,actor="admin"){
  if(b.already_paid!==true||b.not_supplier!==true)throw new Invalid("Confirm actual payment and that it is not already in the supplier ledger.");
  const id=b.case_id===null?null:b.case_id;if(id!==null&&!positive(id))throw new Invalid("Choose a confirmed live booking or general expense.");
  const category=choice(b.category,CATEGORIES,"expense category"),payee=str(b.payee,200,"payee"),description=str(b.description,2000,"description"),amt=amount(b.amount_minor),date=checkDate(b.paid_on,"payment date"),mode=choice(b.mode,MODES,"payment mode"),ref=str(b.reference,150,"payment reference");
- const stmt=db.prepare("INSERT INTO crm_finance_expenses(case_id,category,payee,description,amount_minor,paid_on,mode,reference,recorded_by) SELECT ?,?,?,?,?,?,?,?,'admin' WHERE (? IS NULL OR EXISTS(SELECT 1 FROM crm_booking_cases c WHERE c.id=? AND "+confirmed+"))").bind(id,category,payee,description,amt,date,mode,ref,id,id);
- return write(db,stmt,auditNew(db,"crm_finance_expenses","expense",id,"recorded","Recorded already-paid non-supplier expense."));
+ const stmt=db.prepare("INSERT INTO crm_finance_expenses(case_id,category,payee,description,amount_minor,paid_on,mode,reference,recorded_by) SELECT ?,?,?,?,?,?,?,?,? WHERE (? IS NULL OR EXISTS(SELECT 1 FROM crm_booking_cases c WHERE c.id=? AND "+confirmed+"))").bind(id,category,payee,description,amt,date,mode,ref,actor,id,id);
+ return write(db,stmt,auditNew(db,actor,"crm_finance_expenses","expense",id,"recorded","Recorded already-paid non-supplier expense."));
 }
-async function voidExpense(db,id,b){
+async function voidExpense(db,id,b,actor="admin"){
  if(b.correction_confirmed!==true)throw new Invalid("Confirm this is a ledger correction, not a reversal of a real transfer.");
  const reason=str(b.reason,2000,"correction reason"),x=await db.prepare("SELECT case_id FROM crm_finance_expenses WHERE id=? AND "+expenseGuard).bind(id).first();
  if(!x)return fail("Expense not found.",404);
- return write(db,db.prepare("UPDATE crm_finance_expenses SET voided_at=CURRENT_TIMESTAMP,voided_by='admin',void_reason=? WHERE id=? AND voided_at IS NULL AND "+expenseGuard).bind(reason,id),auditExisting(db,x.case_id,"expense",id,"voided",reason));
+ return write(db,db.prepare("UPDATE crm_finance_expenses SET voided_at=CURRENT_TIMESTAMP,voided_by=?,void_reason=? WHERE id=? AND voided_at IS NULL AND "+expenseGuard).bind(actor,reason,id),auditExisting(db,actor,x.case_id,"expense",id,"voided",reason));
 }
 // Copy only quote-derived business amounts and sanitized issuer display fields, never bank/QR or photos.
 function quoteSnapshot(row){
@@ -158,15 +159,15 @@ function quoteSnapshot(row){
   quote_version:row.version,quote_title:safe(row.title,254),destination:safe(p?.destination,200)||safe(row.destination,200),duration:safe(p?.duration,100),
   company_name:safe(company.name,150)||"Travellpartner",company_address:safe(company.address,1000),company_email:safe(company.email,254),company_phone:safe(company.phone,50)};
 }
-async function prepareInvoice(db,id,b){
+async function prepareInvoice(db,id,b,actor="admin"){
  const billName=str(b.billing_name,200,"billing name"),billAddress=str(b.billing_address,1200,"billing address",false);
  const row=await db.prepare("SELECT c.total_minor,c.quotation_version_id,v.version,v.package_snapshot,v.currency,v.selling_price_minor,q.title,l.destination FROM crm_booking_cases c JOIN crm_quotation_versions v ON v.id=c.quotation_version_id JOIN crm_quotations q ON q.id=v.quotation_id JOIN crm_leads l ON l.id=c.lead_id WHERE c.id=? AND "+confirmed).bind(id).first();
  if(!row)return fail("Only confirmed live bookings can have an invoice preparation record.",404);
  const snap=quoteSnapshot(row);
- const stmt=db.prepare("INSERT INTO crm_finance_invoices(case_id,quotation_version_id,snapshot_json,billing_name,billing_address,prepared_on,created_by) SELECT c.id,c.quotation_version_id,?,?,?,?,'admin' FROM crm_booking_cases c WHERE c.id=? AND "+confirmed+" AND c.quotation_version_id=? AND c.total_minor=? AND NOT EXISTS(SELECT 1 FROM crm_finance_invoices i WHERE i.case_id=c.id)").bind(JSON.stringify(snap),billName,billAddress,today(),id,row.quotation_version_id,row.total_minor);
- return write(db,stmt,auditNew(db,"crm_finance_invoices","invoice",id,"prepared","Created internal invoice preparation draft."));
+ const stmt=db.prepare("INSERT INTO crm_finance_invoices(case_id,quotation_version_id,snapshot_json,billing_name,billing_address,prepared_on,created_by) SELECT c.id,c.quotation_version_id,?,?,?,?,? FROM crm_booking_cases c WHERE c.id=? AND "+confirmed+" AND c.quotation_version_id=? AND c.total_minor=? AND NOT EXISTS(SELECT 1 FROM crm_finance_invoices i WHERE i.case_id=c.id)").bind(JSON.stringify(snap),billName,billAddress,today(),actor,id,row.quotation_version_id,row.total_minor);
+ return write(db,stmt,auditNew(db,actor,"crm_finance_invoices","invoice",id,"prepared","Created internal invoice preparation draft."));
 }
-async function invoiceChange(db,id,action,b){
+async function invoiceChange(db,id,action,b,actor="admin"){
  const invoice=await db.prepare("SELECT i.id,i.revision,i.external_reference,i.external_issued_on,i.external_total_minor FROM crm_finance_invoices i JOIN crm_booking_cases c ON c.id=i.case_id WHERE i.case_id=? AND "+confirmed).bind(id).first();
  if(!invoice)return fail("Invoice preparation record not found.",404);
  const revision=rev(b.revision);let sql,args,summary;
@@ -184,15 +185,56 @@ async function invoiceChange(db,id,action,b){
  }
  const gate=action==="clear-registration"?"external_reference IS NOT NULL":"external_reference IS NULL";
  const stmt=db.prepare("UPDATE crm_finance_invoices SET "+sql+",revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=? AND "+gate+" AND "+invoiceGuard).bind(...args,invoice.id,revision);
- return write(db,stmt,auditExisting(db,id,"invoice",invoice.id,action,summary));
+ return write(db,stmt,auditExisting(db,actor,id,"invoice",invoice.id,action,summary));
+}
+
+async function employeeFinance(request,env,identity,match){
+ const module=match[1],tail=match[2]||"",method=request.method,db=env.DB,url=new URL(request.url);
+ const key=module==="overview"?"finance.overview_company":null;
+ if(key)return granted(identity,key)&&method==="GET"&&!tail?summary(db,url):fail("Financial overview access required.",403);
+ const prefix="finance."+module,view=granted(identity,prefix+".view_company",prefix+".manage_company"),manage=granted(identity,prefix+".manage_company");
+ if(!view||method!=="GET"&&!manage)return fail("Financial module permission required.",403);
+ const actor="employee:"+identity.id,parts=tail?tail.split("/"):[],idAt=i=>/^\d+$/.test(parts[i]||"")&&positive(Number(parts[i]))?Number(parts[i]):null;
+ if(module==="expenses"){
+  if(!tail&&method==="GET")return expenses(db,url);
+  if(!tail&&method==="POST")return recordExpense(db,await read(request),actor);
+  if(parts.length===2&&idAt(0)&&parts[1]==="void"&&method==="PUT")return voidExpense(db,idAt(0),await read(request),actor);
+  if(tail==="bookings"&&method==="GET"){
+   const rows=await all(db,"SELECT c.id,c.booking_code,l.customer_name,l.destination FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id WHERE "+confirmed+" AND c.id>? ORDER BY c.id LIMIT 101",after(url));return reply({success:true,...paged(rows)});
+  }
+ }
+ if(module==="refunds"){
+  if(!tail&&method==="GET"){
+   const rows=await all(db,"SELECT r.*,c.booking_code,l.customer_name,l.destination FROM crm_finance_refunds r JOIN crm_booking_cases c ON c.id=r.case_id JOIN crm_leads l ON l.id=c.lead_id WHERE "+live+" AND r.id>? ORDER BY r.id LIMIT 101",after(url));return reply({success:true,...paged(rows)});
+  }
+  if(tail==="receipts"&&method==="GET"){
+   const rows=await all(db,"SELECT p.id,c.id AS case_id,c.booking_code,l.customer_name,p.mode,p.transaction_reference,p.amount_minor,p.paid_on,p.amount_minor-COALESCE((SELECT SUM(r.amount_minor) FROM crm_finance_refunds r WHERE r.payment_id=p.id AND r.voided_at IS NULL),0) AS available_minor FROM crm_booking_payments p JOIN crm_booking_cases c ON c.id=p.case_id JOIN crm_leads l ON l.id=c.lead_id WHERE "+live+" AND p.status='verified' AND p.id>? ORDER BY p.id LIMIT 101",after(url));return reply({success:true,...paged(rows)});
+  }
+  if(parts.length===1&&idAt(0)&&method==="POST")return recordRefund(db,idAt(0),await read(request),actor);
+  if(parts.length===3&&idAt(0)&&idAt(1)&&parts[2]==="void"&&method==="PUT")return voidRefund(db,idAt(0),idAt(1),await read(request),actor);
+ }
+ if(module==="invoices"){
+  if(!tail&&method==="GET"){
+   const rows=await all(db,"SELECT c.id,c.booking_code,l.customer_name,l.destination,c.total_minor,i.id AS invoice_id,i.billing_name,i.billing_address,i.prepared_on,i.revision,i.external_reference,i.external_issued_on,i.external_total_minor FROM crm_booking_cases c JOIN crm_leads l ON l.id=c.lead_id LEFT JOIN crm_finance_invoices i ON i.case_id=c.id WHERE "+confirmed+" AND c.id>? ORDER BY c.id LIMIT 101",after(url));return reply({success:true,...paged(rows)});
+  }
+  if(parts.length===1&&idAt(0)){
+   if(method==="GET"){const row=await db.prepare("SELECT i.* FROM crm_finance_invoices i JOIN crm_booking_cases c ON c.id=i.case_id WHERE i.case_id=? AND "+confirmed).bind(idAt(0)).first();return row?reply({success:true,invoice:invoiceData(row)}):fail("Invoice record not found.",404);}
+   if(method==="POST")return prepareInvoice(db,idAt(0),await read(request),actor);
+   if(method==="PUT")return invoiceChange(db,idAt(0),"edit",await read(request),actor);
+  }
+  if(parts.length===2&&idAt(0)&&["register","clear-registration"].includes(parts[1])&&method==="PUT")return invoiceChange(db,idAt(0),parts[1],await read(request),actor);
+ }
+ return fail("Not found.",404);
 }
 export async function crmFinanceApi(request,env,identity){
- const url=new URL(request.url),match=url.pathname.match(/^\/api\/(admin|employee)\/crm\/accounts(?:\/(.*))?$/);
- if(!match)return null;
- if(match[1]!=="admin"||identity?.sub!=="admin")return fail("Super Admin access required.",403);
- const parts=match[2]?match[2].split("/"):[],method=request.method,db=env.DB;
+ const url=new URL(request.url),match=url.pathname.match(/^\/api\/(admin|employee)\/crm\/accounts(?:\/(.*))?$/),
+  staff=url.pathname.match(/^\/api\/employee\/crm\/finance\/(overview|expenses|refunds|invoices)(?:\/(.*))?$/);
+ if(!match&&!staff)return null;
+ if(match&&(match[1]!=="admin"||identity?.sub!=="admin"))return fail("Super Admin access required.",403);
+ const parts=match?.[2]?match[2].split("/"):[],method=request.method,db=env.DB;
  const idAt=i=>/^\d+$/.test(parts[i]||"")&&positive(Number(parts[i]))?Number(parts[i]):null;
  try{
+  if(staff)return await employeeFinance(request,env,identity,staff);
   if(parts.length===0)return method==="GET"?await summary(db,url):fail("Method not allowed.",405);
   if(parts[0]==="cases"){
    if(parts.length===1)return method==="GET"?await cases(db,url):fail("Method not allowed.",405);
@@ -221,3 +263,4 @@ export async function crmFinanceApi(request,env,identity){
   return fail("Accounts & Finance unavailable. Check database migration and retry.",503);
  }
 }
+

@@ -20,10 +20,12 @@ export async function updateEmployee(db,actor,id,input){
  guard(actor);employeeId(id);const p=profile(input);
  return db.batch([db.prepare("UPDATE employee_accounts SET name=?,email=?,mobile=?,session_version=session_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(p.name,p.email,p.mobile,id),db.prepare("INSERT INTO employee_audit_log(employee_id,actor_role,action,resource_type,resource_id) SELECT id,'super_admin','account.update','employee',CAST(id AS TEXT) FROM employee_accounts WHERE id=?").bind(id)]);
 }
-export const PERMISSIONS=Object.freeze(["leads.view_assigned","leads.create","leads.edit_assigned","followups.manage_assigned","packages.view","packages.edit","destinations.view","quotations.manage_assigned","bookings.manage_assigned","supplier_rates.view","payments.record_assigned","performance.view_own"]);
+export {PERMISSIONS} from "./employee-permissions.js";
+import {PERMISSIONS} from "./employee-permissions.js";
 export async function replaceEmployeePermissions(db,actor,id,permissions){
  guard(actor);employeeId(id);
  if(!Array.isArray(permissions)||permissions.some(p=>!PERMISSIONS.includes(p)))throw new Error("Invalid permission");
  if(!await db.prepare("SELECT id FROM employee_accounts WHERE id=?").bind(id).first())throw new Error("Employee not found");
  return db.batch([db.prepare("DELETE FROM employee_permissions WHERE employee_id=?").bind(id),...Array.from(new Set(permissions),p=>db.prepare("INSERT INTO employee_permissions(employee_id,permission) VALUES(?,?)").bind(id,p)),db.prepare("UPDATE employee_accounts SET session_version=session_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id),db.prepare("INSERT INTO employee_audit_log(employee_id,actor_role,action,resource_type,resource_id) VALUES(?,'super_admin','permissions.replace','employee',?)").bind(id,String(id))]);
 }
+

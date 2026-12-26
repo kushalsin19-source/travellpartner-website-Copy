@@ -57,8 +57,14 @@ CREATE TABLE crm_quotation_shares (
 CREATE TABLE crm_quotation_share_items (
  share_id INTEGER NOT NULL REFERENCES crm_quotation_shares(id), version_id INTEGER NOT NULL REFERENCES crm_quotation_versions(id), PRIMARY KEY(share_id,version_id)
 );
+-- Existing indexes confirmed against production D1 on 2026-12-23.
+CREATE INDEX crm_leads_owner_status ON crm_leads(assigned_employee_id,status);
+CREATE INDEX crm_activities_lead ON crm_lead_activities(lead_id,created_at);
+CREATE INDEX crm_followups_due ON crm_followups(employee_id,status,due_at);
+CREATE INDEX crm_quotations_lead ON crm_quotations(lead_id);
 `);
 for(const f of ["crm-booking-schema.sql","crm-booking-test-mode.sql","crm-operations-schema.sql","crm-suppliers-schema.sql","crm-finance-schema.sql","crm-travel-documents-schema.sql"])sql.exec(schema(f));
+if(process.env.TP_PERFORMANCE_PHASE1==="1")sql.exec(schema("crm-performance-phase1.sql"));
 class Stmt{
  constructor(q,a=[]){this.q=q;this.a=a}
  bind(...a){return new Stmt(this.q,a)}

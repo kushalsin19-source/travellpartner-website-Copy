@@ -23,7 +23,8 @@ function guestBreakdown(b){
 }
 export async function crmLeadsApi(request,env,identity){
  const path=new URL(request.url).pathname;
- if(!["/api/admin/crm/leads","/api/employee/crm/leads"].includes(path))return null;
+ const quoteList=path==="/api/employee/crm/quotation-leads",followList=path==="/api/employee/crm/followup-leads";
+ if(!quoteList&&!followList&&!["/api/admin/crm/leads","/api/employee/crm/leads"].includes(path))return null;
  const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
  const admin=path.startsWith("/api/admin/")&&identity?.sub==="admin";
  const employee=path.startsWith("/api/employee/")&&identity?.role==="employee"&&Number.isSafeInteger(identity.id)&&!identity.must_change_password;
@@ -31,18 +32,19 @@ export async function crmLeadsApi(request,env,identity){
  const permitted=p=>admin||(employee&&Array.isArray(identity.permissions)&&identity.permissions.includes(p));
  try{
  if(request.method==="GET"){
- if(!permitted("leads.view_assigned"))return reply({success:false},403);
+ if(quoteList?!permitted("quotations.manage_assigned"):followList?!permitted("followups.manage_assigned"):!permitted("leads.view_assigned")&&!permitted("leads.edit_assigned"))return reply({success:false},403);
  const url=new URL(request.url),after=Number(url.searchParams.get("after")||0);
  if(!Number.isSafeInteger(after)||after<0)return reply({success:false},400);
  const hasGuestTable=await guestTablePresent(env.DB);
  const hasAges=hasGuestTable&&await guestTablePresent(env.DB,"crm_lead_guest_ages");
- const fields=(hasGuestTable?"l.*,g.adult_count,g.child_count,g.infant_count":"l.*")+(hasAges?",a.child_ages_json,a.infant_ages_json":"");
+ const leadFields=followList?"l.id,l.customer_name,l.destination":quoteList?"l.id,l.customer_name,l.email,l.phone,l.destination,l.travel_date,l.travellers,l.status":"l.*";
+ const fields=(hasGuestTable?leadFields+",g.adult_count,g.child_count,g.infant_count":leadFields)+(hasAges?",a.child_ages_json,a.infant_ages_json":"");
  const from=(hasGuestTable?"crm_leads l LEFT JOIN crm_lead_guest_counts g ON g.lead_id=l.id":"crm_leads l")+(hasAges?" LEFT JOIN crm_lead_guest_ages a ON a.lead_id=l.id":"");
  const rows=await env.DB.prepare("SELECT "+fields+" FROM "+from+" WHERE l.id>?"+(admin?"":" AND l.assigned_employee_id=?")+" ORDER BY l.id LIMIT 101").bind(...(admin?[after]:[after,identity.id])).all();
  const leads=rows.results.slice(0,100).map(({child_ages_json,infant_ages_json,...lead})=>({...lead,child_ages:child_ages_json?JSON.parse(child_ages_json):null,infant_ages:infant_ages_json?JSON.parse(infant_ages_json):null}));
  return reply({success:true,leads,next:rows.results.length>100?leads[99].id:null});
  }
- if(request.method!=="POST")return reply({success:false},405);
+ if(quoteList||followList||request.method!=="POST")return reply({success:false},405);
  if(!permitted("leads.create"))return reply({success:false},403);
  const reader=request.body?.getReader();if(!reader)return reply({success:false},400);
  let raw="",size=0;const decoder=new TextDecoder();
@@ -80,4 +82,5 @@ export async function crmLeadsApi(request,env,identity){
  return reply({success:true,id:row.id},201);
  }catch{return reply({success:false,message:"Unable to process lead request"},500);}
 }
+
 

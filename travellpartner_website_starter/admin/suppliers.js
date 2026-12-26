@@ -1,6 +1,8 @@
+import {staffAccess} from "../employee/staff-access.js";
+const staff=await staffAccess(["suppliers.view_company", "suppliers.manage_company", "suppliers.payments_company"]);
 "use strict";
 const $=id=>document.getElementById(id);
-const base="https://travellpartner-admin-api.kushalsin19.workers.dev/api/admin/crm/";
+const base="https://travellpartner-admin-api.kushalsin19.workers.dev/api/"+staff.role+"/crm/";
 const SUPPLIER_TYPES=["DMC","Hotel","Transport","Flight","Ferry / Rail","Activity","Visa","Insurance","Other"];
 const SERVICE_TYPES=["DMC package","Accommodation","Transport","Flights","Ferry / Rail","Sightseeing / Activity","Visa","Insurance","Other"];
 const MODES=[["upi","UPI"],["bank_transfer","Bank transfer"],["card","Card"],["cash","Cash"],["other","Other"]];
@@ -11,7 +13,7 @@ const parseAmount=value=>{const s=String(value).trim();if(!/^\d{1,10}(?:\.\d{1,2
 const labelDate=v=>v||"—";
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e;};
 function statusText(e,text,cls="notice"){e.textContent=text||"";e.hidden=!text;e.className=cls;}
-function btn(label,onclick,cls="secondary small-btn"){const e=node("button",label,cls);e.type="button";e.onclick=onclick;return e;}
+function btn(label,onclick,cls="secondary small-btn"){const e=node("button",label,cls);e.type="button";e.onclick=onclick;if(staff.employee){const isPayment=/^(Record payment|Void payment record)$/.test(label),isWrite=isPayment||/^(Edit|\+ Add|\+ Schedule|Void|Reopen costing|Mark costing)/.test(label);if(isWrite&&!staff.has(isPayment?"suppliers.payments_company":"suppliers.manage_company"))e.hidden=true;}return e;}
 function pill(text,cls=""){return node("span",text,"pill "+cls);}
 function stat(parent,label,value){const d=node("div");d.append(node("span",label,"muted small"),node("strong",value));parent.append(d);}
 let suppliers=[],bookings=[],current=null,loading=false,busy=false,detailSeq=0,editing=null,editorDirty=false,tab="master";
@@ -20,12 +22,12 @@ function closeEditor(force=false){if(!force&&!discardEditor())return;editing=nul
 function clearDetail(){detailSeq++;current=null;$("bookingDetail").hidden=true;$("detailBody").hidden=true;$("detailBody").replaceChildren();$("detailTitle").textContent="Booking ledger";$("detailSub").textContent="";statusText($("detailMessage"),"");}
 function clearSensitive(){suppliers=[];bookings=[];closeEditor(true);clearDetail();for(const id of ["metrics","supplierRows","bookingRows"] )$(id).replaceChildren();$("workspace").hidden=true;$("refresh").hidden=true;}
 async function req(path,method="GET",body){
- const token=sessionStorage.getItem("travellpartner_admin_token");if(!token){const e=Error("Session missing. Please sign in as Super Admin.");e.status=401;throw e;}
+ const token=sessionStorage.getItem(staff.tokenKey);if(!token){const e=Error("Session missing. Please sign in as Super Admin.");e.status=401;throw e;}
  const response=await fetch(base+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},cache:"no-store",body:body===undefined?undefined:JSON.stringify(body)});
  let data;try{data=await response.json()}catch{data={}}
  if(!response.ok||!data.success){const e=Error(data.message||"Supplier management is unavailable.");e.status=response.status;throw e;}return data;
 }
-function handleError(e,target=$("message")){if(e.status===401||e.status===403){clearSensitive();statusText($("message"),e.status===401?"Session expired or missing. Sign in through the Admin dashboard.":"Super Admin access required.","error");}else statusText(target,e.message||"Unable to load supplier management.","error");}
+function handleError(e,target=$("message")){if(e.status===401||e.status===403){clearSensitive();statusText($("message"),e.status===401?"Session expired or missing. Sign in through the Admin dashboard.":"Supplier permission required.","error");}else statusText(target,e.message||"Unable to load supplier management.","error");}
 async function pages(path,key){const out=[];let after=0;do{const d=await req(path+"?after="+after);if(!Array.isArray(d[key]))throw Error("Invalid server response.");out.push(...d[key]);if(d.next_after!==null&&(!Number.isSafeInteger(d.next_after)||d.next_after<=after))throw Error("Invalid pagination.");after=d.next_after;}while(after!==null);return out;}
 function renderMetrics(){
  $("metrics").replaceChildren();const sum=k=>bookings.reduce((n,b)=>n+(b[k]||0),0);
@@ -182,7 +184,7 @@ for(const t of SUPPLIER_TYPES){const o=node("option",t);o.value=t;$("supplierTyp
 for(const id of ["supplierSearch","supplierType","supplierStatus"])$(id).addEventListener(id==="supplierSearch"?"input":"change",renderSuppliers);
 for(const id of ["bookingSearch","costFilter","payFilter"])$(id).addEventListener(id==="bookingSearch"?"input":"change",renderBookings);
 $("masterTab").onclick=()=>setTab("master");$("bookingTab").onclick=()=>setTab("booking");
-$("addSupplier").onclick=()=>openSupplier(null);$("refresh").onclick=()=>{if(!editing&&!busy){clearDetail();load()}};
+$("addSupplier").hidden=!staff.has("suppliers.manage_company");$("addSupplier").onclick=()=>openSupplier(null);$("refresh").onclick=()=>{if(!editing&&!busy){clearDetail();load()}};
 $("closeDetail").onclick=()=>{if(!editing)clearDetail()};$("editorCancel").onclick=()=>$("editorTopClose").onclick();$("editorTopClose").onclick=()=>closeEditor();
 $("editor").addEventListener("cancel",e=>{e.preventDefault();closeEditor()});$("editorForm").addEventListener("input",()=>{editorDirty=true});$("editorForm").addEventListener("change",()=>{editorDirty=true});$("editorForm").addEventListener("submit",submitEditor);
 window.addEventListener("beforeunload",e=>{if(editorDirty){e.preventDefault();e.returnValue=""}});

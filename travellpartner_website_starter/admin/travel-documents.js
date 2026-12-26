@@ -1,3 +1,5 @@
+import {staffAccess} from "../employee/staff-access.js";
+const staff=await staffAccess(["documents.view_assigned", "documents.manage_assigned"]);
 "use strict";
 const $=id=>document.getElementById(id),params=new URL(location.href).searchParams,employee=params.get("role")==="employee";
 const api="https://travellpartner-admin-api.kushalsin19.workers.dev/api/"+(employee?"employee":"admin")+"/crm/travel-documents";
@@ -93,7 +95,7 @@ async function openBooking(id,force=false){
  if(!force&&!confirmDiscard())return;clearEditor();const seq=serial;$("editor").hidden=false;notice($("detailMessage"),"Loading travel documents…");
  try{const d=await request("/"+id);if(seq!==serial)return;renderDetail(d);notice($("detailMessage"));$("editor").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){if(seq===serial)handleError(e,true)}
 }
-async function save(status){
+async function save(status){if(!staff.has("documents.manage_assigned"))return;
  if(!current||busy)return;
  if(status==="final"&&!confirm("Finalize this document pack? Confirm that the dates, services, supplier references and all guest-facing instructions have been reviewed. This does not send anything to the customer."))return;
  const reason=current.current?prompt("Enter the reason for this revision:"):"";
@@ -147,7 +149,7 @@ async function print(){
 if(employee){$("home").href="../employee/";$("home").textContent="← Employee workspace";$("operationsLink").href="operations.html?role=employee";$("bookingsLink").href="../employee/bookings.html"}
 $("searchForm").onsubmit=e=>{e.preventDefault();load()};$("refresh").onclick=()=>load();$("more").onclick=()=>load(false);
 $("editorForm").onsubmit=e=>e.preventDefault();$("closeEditor").onclick=()=>{if(confirmDiscard())clearEditor()};$("reloadEditor").onclick=()=>{if(current)openBooking(current.booking.case_id)};
-$("saveDraft").onclick=()=>save("draft");$("finalize").onclick=()=>save("final");$("moreHistory").onclick=moreHistory;
+$("saveDraft").hidden=$("finalize").hidden=!staff.has("documents.manage_assigned");$("saveDraft").onclick=()=>save("draft");$("finalize").onclick=()=>save("final");$("moreHistory").onclick=moreHistory;
 $("previewLatest").onclick=()=>{if(current?.current)openPreview(current.current.revision)};$("closePreview").onclick=clearPreview;$("print").onclick=print;
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 load().then(()=>{const id=Number(params.get("case"));if(Number.isSafeInteger(id)&&id>0&& !$("workspace").hidden)openBooking(id)});

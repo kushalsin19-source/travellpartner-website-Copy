@@ -1,6 +1,6 @@
 /* Employee-only adapter for the shared quotation builder. */
 const $=id=>document.getElementById(id);
-const employeeBase=location.origin+"/api/employee";
+const employeeBase="https://travellpartner-phase2b-api-staging.kushalsin19.workers.dev/api/employee";
 const api=employeeBase+"/crm/leads",key="travellpartner_employee_token";
 let selectedLead=null,leads=[],permissions=[],accessEpoch=0;
 const guestCountFields=["adult_count","child_count","infant_count"];
@@ -26,7 +26,7 @@ async function request(url,options={}){
 }
 async function checkPermissions(){
  const {employee}=await request(employeeBase+"/me");permissions=employee.permissions||[];
- if(employee.must_change_password||!permissions.includes("leads.view_assigned")||!permissions.includes("quotations.manage_assigned")){revoke("Quotation access not assigned. Contact your administrator.");throw Error("Quotation access not assigned.")}
+ if(employee.must_change_password||!permissions.includes("quotations.manage_assigned")){revoke("Quotation access not assigned. Contact your administrator.");throw Error("Quotation access not assigned.")}
 }
 function quotationLeadAvailable(id){return selectedLead?.id===id&&!$("detail").hidden}
 async function quotationPaymentSettings(id){return (await request(api+"/"+id+"/quotations/context")).settings}
@@ -50,7 +50,7 @@ let loadingWorkspace=false;
 async function loadWorkspace(){
  if(loadingWorkspace)return;loadingWorkspace=true;$("refresh").disabled=true;
  const previous=selectedLead?.id||Number(new URLSearchParams(location.search).get("lead"));revoke("Checking assigned leads…");
- try{await checkPermissions();let after=0;do{const d=await request(api+"?after="+after);leads.push(...d.leads);if(d.next!==null&&(!Number.isSafeInteger(d.next)||d.next<=after))throw Error("Invalid pagination");after=d.next}while(after!==null);
+ try{await checkPermissions();let after=0;do{const d=await request(employeeBase+"/crm/quotation-leads?after="+after);leads.push(...d.leads);if(d.next!==null&&(!Number.isSafeInteger(d.next)||d.next<=after))throw Error("Invalid pagination");after=d.next}while(after!==null);
  $("leadSelect").replaceChildren(new Option("Select an assigned lead",""));for(const l of leads)$("leadSelect").append(new Option("TP-"+String(l.id).padStart(4,"0")+" · "+l.customer_name+" · "+(l.destination||""),String(l.id)));
  $("workspace").hidden=false;$("message").textContent=leads.length?"":"No leads assigned to you.";
  if(previous){if(leads.some(l=>l.id===previous))$("leadSelect").value=String(previous);await selectLead(previous)}

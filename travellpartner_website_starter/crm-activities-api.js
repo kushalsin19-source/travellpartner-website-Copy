@@ -20,7 +20,7 @@ export async function crmActivitiesApi(request,env,identity){
  if(!admin&&!employee)return reply({success:false},403);
  const activity=m[3]==="activities",method=request.method;
  const permission=activity?(method==="GET"?"leads.view_assigned":"leads.edit_assigned"):"followups.manage_assigned";
- if(!admin&&!identity.permissions?.includes(permission))return reply({success:false},403);
+ if(!admin&&!identity.permissions?.includes(permission)&&!(activity&&method==="GET"&&identity.permissions?.includes("leads.edit_assigned")))return reply({success:false},403);
  const id=Number(m[2]),item=m[4]?Number(m[4]):null;
  if(!Number.isSafeInteger(id)||id<1||(item!==null&&(!Number.isSafeInteger(item)||item<1)))return reply({success:false},400);
  const db=env.DB,actor=admin?"admin":"employee:"+identity.id;
@@ -66,3 +66,4 @@ export async function crmActivitiesApi(request,env,identity){
  return r.meta.changes===1?reply({success:true}):reply({success:false,message:"Follow-up unavailable or already closed"},409);
  }catch{return reply({success:false,message:"Unable to process activity request"},500);}
 }
+

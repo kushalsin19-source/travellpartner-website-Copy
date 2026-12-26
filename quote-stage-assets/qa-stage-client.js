@@ -1,0 +1,73 @@
+const $=id=>document.getElementById(id);
+let fixture,passed=0;
+const check=(condition,label)=>{if(!condition)throw Error(label);passed++;$("checks").textContent=passed+" checks passed · "+label};
+async function request(path,method="GET",body,token,status=200,headers={}){
+ const r=await fetch(path,{method,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const d=await r.json();if(r.status!==status)throw Error(method+" "+path+": expected "+status+", got "+r.status+" — "+(d.message||""));
+ if(status<300&&!d.success)throw Error(path+" reported failure");
+ return d;
+}
+function use(e){sessionStorage.setItem("travellpartner_employee_token",e.token);sessionStorage.setItem("travellpartner_admin_token",fixture.adminToken);$("status").textContent="Synthetic account selected."}
+$("setup").onsubmit=async event=>{event.preventDefault();$("status").textContent="Preparing synthetic test accounts…";try{
+ fixture=await request("/qa/bootstrap","POST",{},null,200,{"X-Smoke-Key":$("key").value});$("key").value="";use(fixture.full);$("links").hidden=false;$("status").textContent="Synthetic accounts ready.";
+}catch(e){$("status").textContent=e.message}};
+$("full").onclick=()=>use(fixture.full);$("restricted").onclick=()=>use(fixture.limited);
+$("run").onclick=async()=>{const button=$("run");button.disabled=true;passed=0;try{
+ const f=fixture, day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10),today=day(0),start=day(25),end=day(28),tag=f.tag;
+ const admin=(p,m,b,s)=>request("/api/admin/"+p,m,b,f.adminToken,s);
+ const a=(p,m,b,s)=>admin("crm/"+p,m,b,s);
+ const staff=(p,m,b,s,account=f.full)=>request("/api/employee/"+p,m,b,account.token,s);
+ const x=(p,m,b,s)=>staff("crm/"+p,m,b,s);
+ const limited=(p,m,b,s)=>staff(p,m,b,s,f.limited);
+ const grant=async permissions=>{await admin("employees/"+f.limited.id+"/permissions","PUT",{permissions});await limited("me","GET",undefined,401);const login=await request("/api/employee/login","POST",{email:f.limited.mail,password:f.limited.password});f.limited.token=login.token;const me=await limited("me");check(JSON.stringify(me.employee.permissions.slice().sort())===JSON.stringify(permissions.slice().sort()),"Independent grant and prior session revoked")};
+ const y=(p,m,b,s)=>limited("crm/"+p,m,b,s);
+ const deny=async path=>{await limited(path,"GET",undefined,403);check(true,"Restricted: "+path)};
+ for(const p of ["crm/quotation-leads","crm/followups","crm/bookings","crm/operations","crm/travel-documents","crm/suppliers","crm/supplier-bookings","crm/supplier-directory","crm/performance","crm/reports","crm/profitability","crm/finance/overview","crm/finance/refunds","crm/finance/expenses","crm/finance/invoices","packages","destinations"])await deny(p);
+ await request("/api/admin/employees","GET",undefined,f.full.token,401);check(true,"Employee cannot manage accounts");
+ const dd=await staff("destinations","POST",{name:"QA Destination "+tag,description:"Synthetic only"},201);
+ await staff("destinations/"+dd.destinationId+"/activate","POST",{});check(true,"Destination creation and publication");
+ const dest="QA Destination "+tag;
+ const pk=await staff("packages","POST",{title:"QA Package "+tag,destination:dest,duration:"3N/4D",category:"Domestic",price:29999,description:"Synthetic package"});
+ await staff("packages/"+pk.packageId+"/details","PUT",{itinerary:["Arrival at hotel"],hotels:["Synthetic Hotel"],inclusions:["Breakfast"]});
+ await staff("packages/"+pk.packageId+"/approve","POST",{});
+ const publicPackages=await request("/api/public/packages");check(publicPackages.packages.some(p=>p.id===pk.packageId),"Catalogue package published");
+ const creation={customer_name:"Synthetic QA "+tag,email:"guest-"+tag+"@example.invalid",destination:dest,travel_date:start,travellers:2};
+ const l=(await x("leads","POST",creation,201)).id, lp="leads/"+l, book=lp+"/booking";
+ const spare=(await x("leads","POST",{...creation,customer_name:"Quotation button QA "+tag,email:"spare-"+tag+"@example.invalid"},201)).id;
+ check(!(await y("leads")).leads.some(z=>z.id===l),"Assigned lead isolation");
+ await x(lp+"/status","PUT",{status:"contacted"});await x(lp+"/activities","POST",{activity_type:"call",notes:"Synthetic only"},201);
+ const follow=(await x(lp+"/followups","POST",{due_at:new Date(Date.now()+86400000).toISOString(),notes:"Synthetic"},201)).id;
+ await x(lp+"/followups/"+follow,"PUT",{status:"completed"});check(true,"Lead, activity and follow-up");
+ await a("payment-settings","PUT",{beneficiary:"QA ONLY",bank_name:"Synthetic",account_number:"0000000000",ifsc:"TEST0000000",branch:"QA",upi_id:"",instructions:"Do not pay",advance_percent:25});
+ await a("company-information","PUT",{name:"Travellpartner QA",phone:"0000000000",email:"qa@example.invalid",website:"https://example.invalid"});
+ const q=(await x(lp+"/quotations","POST",{title:"QA quote "+tag},201)).id,p=lp+"/quotations/"+q+"/versions";
+ await y(p,"GET",undefined,403);await a(lp+"/assignment","PUT",{employee_id:f.limited.id});await y(p,"GET",undefined,403);await x(p,"GET",undefined,404);await a(lp+"/assignment","PUT",{employee_id:f.full.id});check(true,"Quotation requires both grant and ownership");
+ const quote={destination:dest,duration:"3N / 4D",travel_date:start,land_selling_price_minor:10000000,flights:{mode:"none"},pricing:{gst_rate:5,discount_minor:0,tcs_type:"domestic"},accommodation:[{city:dest,hotel:"Synthetic Hotel",check_in:start,check_out:end,rooms:[{room_type:"Deluxe",meal_plan:"Breakfast",quantity:1,adults:2,children:0,extra_beds:0,children_without_bed:0}]}],transportation:[{service:"Airport pickup",mode:"Private",from:"Airport",to:"Synthetic Hotel",date:start,vehicle:"Sedan",pickup_time:"10:00"}],itinerary_days:[{date:start,title:"Arrival",description:"Airport transfer",meals:[],transfer:"Private"}]};
+ const v1=await x(p,"POST",{base_version:0,package_snapshot:quote},201);const v2=await x(p,"POST",{base_version:1,revision_reason:"QA discount",package_snapshot:{...quote,pricing:{...quote.pricing,discount_minor:1000000}}},201);
+ check(v1.selling_price_minor===10500000&&v2.selling_price_minor===9450000,"Quotation versions and totals");await x(book,"POST",{version_id:v2.id,acceptance_note:"Synthetic QA"},201);
+ let b=(await x(book)).booking,c=b.id;
+ const pay=(amount,reference)=>({amount_minor:amount,mode:"upi",transaction_reference:reference+"-"+tag,paid_on:today}),review={status:"verified",note:"Synthetic QA only",receipt_checked:true};
+ await a(book+"/payments","POST",pay(b.advance_required_minor,"QA-ADVANCE"),201);const fp=(await x(book)).payments[0].id;
+ await x(book+"/payments/"+fp+"/review","PUT",review);
+ b=(await x(book)).booking;check(/^TP-BK-/.test(b.booking_code),"Employee receipt verification and booking confirmation");
+ await x(book+"/payments","POST",pay(1000,"QA-SELF"),201);const self=(await x(book)).payments[0].id;
+ await x(book+"/payments/"+self+"/review","PUT",review,409);check(true,"Cannot verify own payment");
+ const ops="operations/"+c,docs="travel-documents/"+c;let op=(await x(ops)).operation;op.start_date=start;op.end_date=end;op.tasks.hotels={status:"done",notes:"Synthetic confirmation"};await x(ops,"PUT",op);
+ let d=(await x(docs)).seed;d.hotels[0].reference="QA-HOTEL";d.transport[0].reference="QA-TRANSFER";d.transport[0].contact="Synthetic driver";
+ await x(docs,"POST",{document:d,base_revision:0,status:"draft",reason:"",review_confirmed:false},201);
+ await x(docs,"POST",{document:d,base_revision:1,status:"final",reason:"QA review",review_confirmed:true},201);check(true,"Operations and travel documents");
+ const supplierName="QA Supplier "+tag;await x("suppliers","POST",{name:supplierName,supplier_type:"DMC",destinations:[dest],active:1,contact_person:"",phone:"",email:"",notes:""});const sup=(await x("suppliers")).suppliers.find(s=>s.name===supplierName).id;
+ const ledger="supplier-bookings/"+c;await x(ledger+"/services","POST",{supplier_id:sup,service_type:"DMC package",description:"Synthetic",confirmation_ref:"QA",service_date:start,cost_minor:6000000,status:"confirmed",notes:""});const service=(await x(ledger)).services[0].id;
+ const installment=ledger+"/services/"+service+"/installments";await x(installment,"POST",{label:"Advance",due_date:today,amount_minor:2000000});await x(installment,"POST",{label:"Balance",due_date:day(5),amount_minor:4000000});
+ const i=(await x(ledger)).services[0].installments[0].id;await x(installment+"/"+i+"/payments","POST",{amount_minor:1000000,paid_on:today,mode:"bank_transfer",reference:"QA-SUPPLIER-"+tag,notes:"",already_paid:true});
+ const cost=(await x(ledger)).booking;check(cost.cost_minor===6000000&&cost.paid_minor===1000000,"Supplier ledger and payment");await x(ledger+"/review","PUT",{reviewed:1,cost_version:cost.cost_version});
+ await x("finance/expenses","POST",{case_id:c,category:"Office",payee:"Synthetic",description:"QA",amount_minor:50000,paid_on:today,mode:"upi",reference:"QA-EXP-"+tag,already_paid:true,not_supplier:true});
+ await x("finance/refunds/"+c,"POST",{payment_id:fp,amount_minor:10000,refunded_on:today,mode:"upi",reference:"QA-REF-"+tag,reason:"Synthetic",already_refunded:true});
+ const invs=(await x("finance/invoices")).items, inv=invs.find(z=>z.id===c);await x("finance/invoices/"+c,"PUT",{billing_name:"Synthetic QA",billing_address:"Synthetic",revision:inv.revision});check(true,"Expenses, refunds and invoice");
+ for(const path of ["finance/overview","finance/refunds","finance/expenses","finance/invoices","reports","profitability","performance"]){await x(path);check(true,"Employee access: "+path)}
+ await grant(["finance.expenses.view_company"]);check((await y("finance/expenses")).items.length>0,"Read-only expense ledger");await y("finance/expenses","POST",{},403);await deny("crm/finance/overview");
+ await grant(["reports.business_company"]);const report=await y("reports");check(report.sales&&!report.finance,"Business report does not expose finance");
+ await grant(["reports.financial_company"]);check(!!(await y("reports")).finance,"Financial reporting independently granted");await deny("crm/profitability");
+ await grant(["leads.view_assigned"]);await deny("crm/finance/expenses");await deny("crm/reports");use(f.full);
+ $("checks").textContent="PASS — "+passed+" hosted checks. New unbooked lead for UI quotation: #"+spare+". Synthetic only. Click Assigned leads to verify the quotation button and export.";
+}catch(e){$("checks").textContent="FAIL after "+passed+" checks — "+e.message}finally{button.disabled=false}};

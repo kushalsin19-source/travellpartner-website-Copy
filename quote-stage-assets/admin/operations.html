@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Post-booking Operations | Travellpartner</title>
+<style>
+:root{--navy:#0b2d5b;--teal:#0b8076;--gold:#d4af37;--ink:#1e3854;--muted:#586d82;--line:#dbe5ef;--bg:#f3f6fa;--danger:#a83229}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);font:15px/1.45 Arial,sans-serif;color:var(--ink)}a{color:var(--navy)}header{background:var(--navy);color:#fff;padding:18px 26px}header .brand{font-size:15px;letter-spacing:1px;font-weight:bold}header .brand span{color:var(--gold)}header nav{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px}header a{color:#e6f4ff;font-size:14px}main{max-width:1450px;margin:auto;padding:28px}h1{font-size:30px;margin:0 0 6px;color:var(--navy)}h2{font-size:21px;margin:0 0 8px;color:var(--navy)}h3{font-size:16px;margin:0 0 8px;color:var(--navy)}p{margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0;min-width:0}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:22px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}.metric span{font-size:12px;color:var(--muted);font-weight:bold}.metric strong{display:block;color:var(--navy);font-size:25px;margin-top:6px;overflow-wrap:anywhere}.heading-row{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}.filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(150px,1fr) minmax(145px,1fr) minmax(150px,1fr) auto;align-items:end;gap:12px;margin:15px 0}label{display:block;font-size:13px;font-weight:600;color:var(--ink)}input,select,textarea,button{font:inherit}input,select,textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #b9cbdc;border-radius:7px;background:white;color:var(--ink);min-width:0}textarea{resize:vertical;line-height:1.45;min-height:80px}button,.action{padding:10px 14px;min-height:40px;background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:7px;cursor:pointer;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}button.secondary,.action.secondary{background:white;color:var(--navy);border-color:#b9cbdc}button.teal{background:var(--teal);border-color:var(--teal)}button:disabled{opacity:.5;cursor:wait}:focus-visible{outline:3px solid #d4af37;outline-offset:2px}.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;min-width:920px}th,td{padding:12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#e6eff8;color:var(--navy);font-size:12px;white-space:nowrap}tr:last-child td{border-bottom:0}td strong{display:block}.table-action{white-space:nowrap;font-size:13px}.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#ecf1f6;color:#36536e;font-size:12px;font-weight:600;white-space:nowrap}.pill.preparing{background:#fff0ce;color:#7d5800}.pill.ready{background:#e0f3ee;color:#116c5f}.pill.travelling{background:#e6f1ff;color:#15487b}.pill.completed{background:#dff0e2;color:#236d3d}.due{color:#a05d05;font-weight:bold}.paid{color:#18714d;font-weight:bold}.progress{width:100px;max-width:100%;height:7px;border-radius:4px;background:#e5eaf0;overflow:hidden;margin-top:5px}.progress span{display:block;height:100%;background:var(--teal)}.alert{padding:12px 14px;border:1px solid #ebd4cd;background:#fff4ef;color:#802d23;border-radius:8px;white-space:pre-wrap}.info{padding:12px 14px;border:1px solid #d6e4f0;background:#eef6ff;color:var(--navy);border-radius:8px;white-space:pre-wrap}.success{background:#e1f4e9;border-color:#c3e6d6;color:#176a4b}.empty{padding:30px;text-align:center;color:var(--muted)}.trip-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:9px;border-block:1px solid var(--line);padding:16px 0;margin:16px 0}.trip-info strong{display:block;font-size:16px;margin-top:3px}.dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:600px;margin:16px 0}.task-group{margin:22px 0}.task{display:grid;grid-template-columns:minmax(150px,1fr) minmax(135px,180px) minmax(240px,2.2fr);gap:14px;align-items:start;padding:15px 0;border-top:1px solid var(--line)}.task .task-label{font-weight:bold;color:var(--navy);display:block;margin-bottom:4px}.task textarea{min-height:72px}.task select{width:100%}.task .help{display:block;font-size:12px;color:var(--muted);line-height:1.5}.footer{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px;margin-top:18px}.detail-block{margin:16px 0;border:1px solid var(--line);border-radius:8px;padding:12px}.detail-block summary{cursor:pointer;color:var(--navy);font-weight:600}.quote-section{padding-top:14px}.quote-section p{white-space:pre-wrap;overflow-wrap:anywhere}.quote-record{border-top:1px solid var(--line);padding:9px 0;white-space:pre-wrap;overflow-wrap:anywhere}.history-entry{padding:10px 0;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.task-group-title{display:flex;gap:10px;align-items:center}.task-group-title h3{font-size:17px;margin:0}.stack{display:flex;flex-direction:column;gap:5px}.unsaved{color:#7d5800;font-size:13px;font-weight:bold}
+@media(max-width:900px){main{padding:18px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.task{grid-template-columns:1fr 170px}.task .details{grid-column:1/-1}}@media(max-width:520px){header{padding:16px}main{padding:14px}h1{font-size:25px}.panel{padding:14px}.filters,.dates,.task{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px}.metric strong{font-size:21px}.footer button{width:100%}.footer .unsaved{width:100%}.task .details{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">TRAVELL<span>PARTNER</span> · CRM</div>
+<nav aria-label="Workspace"><a id="backHome" href="dashboard-v2.html">← Admin dashboard</a><a id="backBookings" href="bookings.html">Booking management</a><a id="travelDocumentsLink" href="travel-documents.html">Travel documents &amp; vouchers</a><a id="supplierLink" href="suppliers.html" hidden>Supplier management</a></nav>
+</header>
+<main>
+<div class="heading-row"><div><h1>Post-booking operations</h1><p class="muted">Manage confirmed live bookings from supplier confirmations through customer feedback.</p></div></div>
+<p id="message" class="info" role="status">Checking access and loading bookings…</p>
+<section id="workspace" hidden>
+<div class="kpis" id="metrics" aria-label="Operations overview"></div>
+<section class="panel" aria-labelledby="bookingListHeading">
+<div class="heading-row"><div><h2 id="bookingListHeading">Confirmed trips</h2><p class="muted small" id="listScope"></p></div><button id="refresh" class="secondary">Refresh</button></div>
+<div class="filters">
+<label>Search booking<input id="search" type="search" placeholder="Booking ID, customer, destination or employee"></label>
+<label>Operations stage<select id="stageFilter"><option value="">All stages</option><option value="not_started">Not started</option><option value="preparing">Preparing</option><option value="ready">Checklist complete</option><option value="travelling">Travelling</option><option value="completed">Completed</option></select></label>
+<label>Departure<select id="dateFilter"><option value="">All dates</option><option value="soon">Next 7 days</option><option value="month">Next 30 days</option><option value="past">Past dates</option><option value="missing">Date not set</option></select></label>
+<label>Payment<select id="paymentFilter"><option value="">All balances</option><option value="due">Original balance outstanding</option><option value="paid">Original value collected</option></select></label>
+<button id="clear" class="secondary">Clear filters</button>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Booking / customer</th><th>Destination</th><th>Travel dates</th><th>Assigned to</th><th>Stage</th><th>Pre-trip tasks</th><th>Original balance (pre-refund)</th><th></th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty" hidden></p></div>
+<p id="count" class="muted small" style="margin:12px 0 0"></p>
+</section>
+<section class="panel" id="detail" aria-labelledby="detailTitle" hidden>
+<div class="heading-row"><div><h2 id="detailTitle" tabindex="-1">Booking checklist</h2><p id="detailSubtitle" class="muted"></p></div><button id="close" class="secondary">Close checklist</button></div>
+<p id="detailMessage" role="status" hidden></p>
+<div id="detailBody" hidden>
+<div class="trip-info" id="tripInfo"></div>
+<div class="info small" id="paymentNotice"></div><p id="supplierDetailRow" hidden style="margin-top:12px"><a id="supplierDetailLink" class="action secondary" href="suppliers.html">Open supplier ledger for this booking →</a></p>
+<p><a id="travelDocumentsDetailLink" class="action secondary" href="travel-documents.html">Open travel documents for this booking →</a></p><details class="detail-block" id="quoteDetails"><summary>Accepted quotation — travel details</summary><div id="quoteContext" class="quote-section"></div></details>
+<form id="operationForm">
+<div class="dates">
+<label>Departure date<input id="startDate" name="start_date" type="date"></label>
+<label>Return date<input id="endDate" name="end_date" type="date"></label>
+</div>
+<p class="muted small">Review the travel dates and save the checklist as work progresses. Record actual departure and trip completion only after they happen.</p>
+<div class="task-group"><div class="task-group-title"><h3>Before travel</h3><span class="pill" id="preTripProgress"></span></div><div id="preTripTasks"></div></div>
+<div class="task-group"><div class="task-group-title"><h3>During and after travel</h3></div><div id="postTripTasks"></div></div>
+<label>Internal operations notes<textarea id="internalNotes" maxlength="4000" rows="3" placeholder="Special arrangements, issues, handover notes or pending actions"></textarea></label>
+<div class="footer"><span class="unsaved" id="unsaved" hidden>Unsaved changes</span><span class="muted small" id="lastSaved"></span><button id="reloadDetail" type="button" class="secondary">Reload checklist</button><button id="save" type="submit" class="teal">Save operations checklist</button></div>
+</form>
+<details class="detail-block"><summary>Change history</summary><div id="history" class="quote-section"></div></details>
+</div>
+</section>
+</section>
+</main>
+<script type="module" src="operations.js?v=20261222-documents" defer></script>
+</body>
+</html>

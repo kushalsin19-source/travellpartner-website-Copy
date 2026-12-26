@@ -1,7 +1,9 @@
+import {staffAccess} from "../employee/staff-access.js";
+const staff=await staffAccess(["reports.financial_company"]);
 "use strict";
 const $=id=>document.getElementById(id);
-const api="https://travellpartner-admin-api.kushalsin19.workers.dev/api/admin/crm/reports";
-const tokenKey="travellpartner_admin_token";
+const api="https://travellpartner-admin-api.kushalsin19.workers.dev/api/"+staff.role+"/crm/reports";
+const tokenKey=staff.tokenKey;
 const dateNow=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
 const addDays=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
 const num=n=>Number(n??0).toLocaleString("en-IN");

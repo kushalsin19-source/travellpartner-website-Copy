@@ -1,6 +1,8 @@
+import {staffAccess} from "../employee/staff-access.js";
+const staff=await staffAccess(["finance.profitability_company"]);
 "use strict";
 const $=id=>document.getElementById(id);
-const API="https://travellpartner-admin-api.kushalsin19.workers.dev/api/admin/crm/profitability",KEY="travellpartner_admin_token";
+const API="https://travellpartner-admin-api.kushalsin19.workers.dev/api/"+staff.role+"/crm/profitability",KEY=staff.tokenKey;
 const dayNow=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
 const addDays=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
 const dateLabel=d=>d?new Date(d+"T00:00:00Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):"—";

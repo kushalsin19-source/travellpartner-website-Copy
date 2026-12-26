@@ -1,3 +1,4 @@
+import {canOperationsView,granted} from "./employee-permissions.js";
 // Operations is independent of booking acceptance, payment review and quote rendering.
 const TASKS = [
   { key: "hotels", label: "Hotel confirmations", optional: true },
@@ -151,7 +152,7 @@ export async function crmOperationsApi(request, env, identity) {
   const admin = route[1] === "admin" && identity?.sub === "admin";
   const employee = route[1] === "employee" && identity?.role === "employee" &&
     Number.isSafeInteger(identity.id) && identity.id > 0 && identity.must_change_password === false &&
-    Array.isArray(identity.permissions) && identity.permissions.includes("bookings.manage_assigned");
+    (request.method==="GET"?canOperationsView(identity):granted(identity,"operations.manage_assigned"));
   if (!admin && !employee) return fail("Operations access unavailable.", 403);
   const db = env.DB, scope = [admin ? 1 : 0, admin ? null : identity.id];
   const actor = admin ? "admin" : "employee:" + identity.id;
@@ -189,3 +190,4 @@ export async function crmOperationsApi(request, env, identity) {
   if (results[0].meta.changes !== 1) return fail("Booking access or revision changed. Refresh before saving again.",409);
   return reply({success:true,revision:newRev});
 }
+

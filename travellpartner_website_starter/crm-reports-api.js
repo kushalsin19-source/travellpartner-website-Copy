@@ -1,3 +1,4 @@
+import {granted} from "./employee-permissions.js";
 // Read-only business MIS. All event dates use India calendar days; snapshots use current records.
 const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const fail=(message,status=400)=>reply({success:false,message},status);
@@ -201,7 +202,7 @@ function group(rows,keys,dimension){
 export async function crmReportsApi(request,env,identity){
  const url=new URL(request.url),match=url.pathname.match(/^\/api\/(admin|employee)\/crm\/reports$/);
  if(!match)return null;
- if(match[1]!=="admin"||identity?.sub!=="admin")return fail("Super Admin access required.",403);
+ if(!(match[1]==="admin"&&identity?.sub==="admin")&&!(match[1]==="employee"&&granted(identity,"reports.business_company","reports.financial_company")))return fail("Module access required.",403);
  if(request.method!=="GET")return fail("Method not allowed.",405);
  const now=new Date(),today=new Date(now.getTime()+19800000).toISOString().slice(0,10);
  const from=url.searchParams.get("from")??today.slice(0,7)+"-01",to=url.searchParams.get("to")??today;
@@ -211,6 +212,12 @@ export async function crmReportsApi(request,env,identity){
  if((employee!==null&&(!/^\d+$/.test(rawEmployee)||!Number.isSafeInteger(employee)||employee<0))||destination.length>254)return fail("Invalid report filter.");
  try{
   const db=env.DB,bind=[from,to,employee,destination,today,dayPlus(today,7),dayPlus(today,30),now.toISOString()];
+  if(match[1]==="employee"&&!granted(identity,"reports.financial_company")){
+   const [sales,statuses,trend,ops,upcoming,followups,destinations,employees]=(await db.batch([qSales,qStatus,qTrend,qOps,qUpcoming,qFollowups].map(q=>db.prepare(q).bind(...bind)).concat([db.prepare(qDestinations),db.prepare(qEmployees)]))).map(r=>r.results);
+   if([sales,destinations,employees].some(r=>r.length>2000))return fail("Narrow the report filters.",422);
+   const salesSummary=totals(sales,salesKeys);
+   return reply({success:true,filters:{from,to,employee,destination},generated_at:now.toISOString(),today,options:{destinations:destinations.map(d=>d.destination),employees},sales:{summary:{...salesSummary,cohort_conversion:conversion(salesSummary)},by_employee:group(sales,salesKeys,"employee").map(r=>({...r,cohort_conversion:conversion(r)})),by_destination:group(sales,salesKeys,"destination").map(r=>({...r,cohort_conversion:conversion(r)})),by_source:group(sales,salesKeys,"source").map(r=>({...r,cohort_conversion:conversion(r)})),statuses},trend,operations:{...ops[0],upcoming:upcoming.slice(0,100),upcoming_limited:upcoming.length>100},followups:followups[0]});
+  }
   const result=await db.batch([qSales,qStatus,qFinance,qTrend,qFinanceTrend,qOps,qUpcoming,qFollowups,qExtras].map(q=>db.prepare(q).bind(...bind)).concat([db.prepare(qDestinations),db.prepare(qEmployees)]));
   const [sales,statuses,finance,activityTrend,financeTrend,ops,upcoming,followups,extras,destinations,employees]=result.map(x=>x.results);
   if([sales,finance,destinations,employees].some(r=>r.length>2000))return fail("Reporting scope is too large for this view. Narrow the filters or contact support.",422);
@@ -227,3 +234,4 @@ export async function crmReportsApi(request,env,identity){
   return fail(kind==="missing_schema"?"Reports could not be loaded. Check CRM database schema and try again.":kind==="query_limit"?"Reports could not be loaded due to a database query limit. Contact support.":"Reports could not be loaded. Please retry or contact support.",503);
  }
 }
+

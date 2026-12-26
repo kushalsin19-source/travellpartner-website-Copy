@@ -9,7 +9,7 @@ function fixture({permissions=["leads.view_assigned","quotations.manage_assigned
  const sandbox={document:{getElementById:el,querySelectorAll:()=>[]},window:{addEventListener(){}},sessionStorage:{getItem:()=> "employee-test",removeItem(){}},location:{search,replace(){}},setInterval(){},URLSearchParams,Option:class{constructor(label,value){this.label=label;this.value=value}},Error,loadQuotes:async id=>{loaded.push(id)},fetch:async(url,opts)=>{
   const path=new URL(url).pathname;calls.push({path,auth:opts.headers.Authorization});let data={},status=200;
   if(path.endsWith("/me"))data={employee:{permissions:state.permissions,must_change_password:false}};
-  else if(path.endsWith("/crm/leads"))data={leads:state.assigned?[lead]:[],next:null};
+  else if(path.endsWith("/crm/quotation-leads"))data={leads:state.assigned?[lead]:[],next:null};
   else if(path.includes("/leads/7/quotations")){if(!state.assigned)status=404;else if(path.endsWith("/context"))data={settings:{advance_percent:25}};else data={items:[{id:100}],next:null}}
   else status=404;
   return {status,ok:status===200,json:async()=>({success:status===200,...data})}
@@ -29,6 +29,6 @@ test("Employee without assigned quotation permission cannot initialize workspace
 });
 test("Shared builder is wired to both roles, and employee navigation requires quote permission",()=>{
  for(const page of ["employee/quotations.html","admin/crm.html"])assert.match(file(page),/src="\/quotation-builder\.js\?v=/);
- assert.match(file("employee/index.html"),/Open My Quotations/);assert.match(file("employee/crm.html"),/quotationLink/);
+ assert.match(file("employee/index.html"),/Open My Quotations/);assert.match(file("employee/crm.html"),/id="quotationLink"[^>]*>\+ Create Quotation/);
  const builder=file("quotation-builder.js");assert.match(builder,/Download Premium PDF/);assert.match(builder,/Download Word \(\.docx\)/);assert.match(builder,/verifyQuotationAccess\(lead\.id,q\.id,v\.id\)/);assert.match(builder,/accept\.hidden=!quotationCanAccept\(\)/);
 });

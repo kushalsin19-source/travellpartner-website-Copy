@@ -1,3 +1,5 @@
+import {catalogRoute} from "./employee-catalog-authorization.js";
+import {employeePerformanceApi} from "./employee-performance-api.js";
 import {normalizeLeadDestination} from "./lead-destination-validation.js";
 import {crmProfitabilityApi} from "./crm-profitability-api.js";
 import {crmTravelDocumentsApi} from "./crm-travel-documents-api.js";
@@ -51,6 +53,7 @@ function json(data, status = 200, headers = {}) {
 function cors(request, response) {
   const origin = request.headers.get("Origin");
   const headers = new Headers(response.headers);
+  if(new URL(request.url).pathname.startsWith("/api/employee/"))headers.set("Cache-Control","no-store");
 
   const publicPreview = /^https:\/\/[a-z0-9-]+\.travellpartner-website-copy\.pages\.dev$/.test(origin || "") &&
     (["/api/public/packages", "/api/public/enquiries", "/api/public/travel-chat", "/api/public/reviews"].includes(new URL(request.url).pathname) || /^\/api\/public\/packages\/\d+\/details$/.test(new URL(request.url).pathname));
@@ -199,11 +202,12 @@ async function authenticate(request, env) {
 // DESTINATION HELPER
 // ==========================================
 
-async function getDestination(env, destination) {
+async function getDestination(env, destination, existingOnly=false) {
   let row = await env.DB.prepare(
     "SELECT id FROM destinations WHERE lower(name) = lower(?) LIMIT 1"
   ).bind(destination).first();
 
+  if (!row && existingOnly) return null;
   if (!row) {
     await env.DB.prepare(`
       INSERT INTO destinations (name, slug, status)
@@ -232,8 +236,9 @@ async function getDestination(env, destination) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname;
+    let path = url.pathname;
     const method = request.method;
+    let catalogIdentity=null;
 
     if (method === "OPTIONS") {
       return cors(request, new Response(null, {
@@ -272,11 +277,23 @@ export default {
         }
         if(!identity)return reply({success:false},401);
         if(identity.must_change_password)return reply({success:false},403);
-        const response=await crmLeadsApi(request,env,identity)||await crmLeadActions(request,env,identity)||await crmActivitiesApi(request,env,identity)||await crmQuotationsApi(request,env,identity)||await crmBookingsApi(request,env,identity)||await crmOperationsApi(request,env,identity)||await crmSuppliersApi(request,env,identity)||await crmReportsApi(request,env,identity)||await crmProfitabilityApi(request,env,identity)||await crmFinanceApi(request,env,identity)||await crmTravelDocumentsApi(request,env,identity);
+        const response=await crmLeadsApi(request,env,identity)||await crmLeadActions(request,env,identity)||await crmActivitiesApi(request,env,identity)||await crmQuotationsApi(request,env,identity)||await crmBookingsApi(request,env,identity)||await crmOperationsApi(request,env,identity)||await crmSuppliersApi(request,env,identity)||await crmReportsApi(request,env,identity)||await crmProfitabilityApi(request,env,identity)||await crmFinanceApi(request,env,identity)||await crmTravelDocumentsApi(request,env,identity)||await employeePerformanceApi(request,env,identity);
         return response?cors(request,response):reply({success:false,message:"Not found"},404);
       }catch{return reply({success:false,message:"CRM unavailable"},503);}
     }
-    if (path.startsWith("/api/employee/")) return cors(request,json({success:false,message:"Not available"},404));
+    if (/^\/api\/employee\/(packages|destinations)(?:\/|$)/.test(path)) {
+      const deny=(status,message)=>cors(request,json({success:false,message},status,{"Cache-Control":"no-store"}));
+      try{
+        const secret=env.EMPLOYEE_SESSION_SECRET,auth=request.headers.get("Authorization")||"";
+        if(typeof secret!=="string"||secret.length<32||secret===env.SESSION_SECRET)return deny(503,"Authentication unavailable");
+        if(!auth.startsWith("Bearer ")||auth.length>4096)return deny(401,"Sign in required");
+        const identity=await validateEmployeeClaims(env.DB,await verify(auth.slice(7),secret));
+        if(!identity)return deny(401,"Sign in required");
+        const mapped=catalogRoute(path,method,identity);
+        if(!mapped)return deny(403,"Catalogue permission required");
+        catalogIdentity=identity;path=mapped;
+      }catch{return deny(503,"Catalogue unavailable");}
+    }else if (path.startsWith("/api/employee/")) return cors(request,json({success:false,message:"Not available"},404));
 
     if (path === "/api/admin/employee-runtime-check") {
       const reply = (data,status=200) => cors(request,json(data,status,{"Cache-Control":"no-store"}));
@@ -820,7 +837,7 @@ export default {
       method === "GET"
     ) {
       try {
-        const session = await authenticate(request, env);
+        const session = catalogIdentity || await authenticate(request, env);
 
         if (!session) {
           return cors(request, json({
@@ -870,7 +887,7 @@ export default {
       method === "POST"
     ) {
       try {
-        const session = await authenticate(request, env);
+        const session = catalogIdentity || await authenticate(request, env);
 
         if (!session) {
           return cors(request, json({
@@ -957,7 +974,7 @@ export default {
 
     if (destinationRoute) {
       try {
-        const session = await authenticate(request, env);
+        const session = catalogIdentity || await authenticate(request, env);
 
         if (!session) {
           return cors(request, json({
@@ -1114,7 +1131,7 @@ export default {
       method === "POST"
     ) {
       try {
-        const session = await authenticate(request, env);
+        const session = catalogIdentity || await authenticate(request, env);
 
         if (!session) {
           return cors(request, json({
@@ -1177,10 +1194,8 @@ export default {
           }, 400));
         }
 
-        const destinationRow = await getDestination(
-          env,
-          destination
-        );
+        const destinationRow = await getDestination(env,destination,Boolean(catalogIdentity));
+        if(!destinationRow)return cors(request,json({success:false,message:"Choose an existing destination."},400));
 
         const packageSlug =
           slugify(title) + "-" + crypto.randomUUID().slice(0, 8);
@@ -1239,7 +1254,7 @@ export default {
       method === "GET"
     ) {
       try {
-        const session = await authenticate(request, env);
+        const session = catalogIdentity || await authenticate(request, env);
 
         if (!session) {
           return cors(request, json({
@@ -1294,7 +1309,7 @@ export default {
 
     if (packageRoute) {
       try {
-        const session = await authenticate(request, env);
+        const session = catalogIdentity || await authenticate(request, env);
 
         if (!session) {
           return cors(request, json({
@@ -1407,10 +1422,8 @@ export default {
             }, 400));
           }
 
-          const destinationRow = await getDestination(
-            env,
-            destination
-          );
+          const destinationRow = await getDestination(env,destination,Boolean(catalogIdentity));
+          if(!destinationRow)return cors(request,json({success:false,message:"Choose an existing destination."},400));
 
           const newSlug =
             slugify(title) + "-" + crypto.randomUUID().slice(0, 8);
@@ -1592,7 +1605,7 @@ export default {
     if (detailsRoute) {
       const admin = detailsRoute[1] === "admin";
       const id = Number(detailsRoute[2]);
-      if (admin && !await authenticate(request, env)) return cors(request,json({success:false,message:"Unauthorized"},401));
+      if (admin && !catalogIdentity && !await authenticate(request, env)) return cors(request,json({success:false,message:"Unauthorized"},401));
       if (method !== "GET" && !(admin && method === "PUT")) return cors(request,json({success:false,message:"Method not allowed"},405));
       try {
         const pkg = await env.DB.prepare(admin ? "SELECT id FROM packages WHERE id=?" : "SELECT p.id FROM packages p JOIN destinations d ON d.id=p.destination_id WHERE p.id=? AND lower(p.status)='active' AND lower(d.status)='active'").bind(id).first();
@@ -1629,3 +1642,4 @@ export default {
     }, 404));
   }
 };
+

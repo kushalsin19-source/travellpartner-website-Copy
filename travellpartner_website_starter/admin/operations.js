@@ -1,3 +1,5 @@
+import {staffAccess} from "../employee/staff-access.js";
+const staff=await staffAccess(["operations.view_assigned", "operations.manage_assigned"]);
 "use strict";
 const $ = id => document.getElementById(id);
 const params = new URL(location.href).searchParams;
@@ -146,7 +148,7 @@ async function openBooking(id){
   try{const data=await request("/"+id);if(seq!==serial)return;renderDetail(data);}
   catch(e){if(seq===serial)handleError(e,true);}
 }
-async function save(e){
+async function save(e){if(!staff.has("operations.manage_assigned")){e.preventDefault();return;}
   e.preventDefault();if(!current||saving)return;const id=current.id,revision=current.revision;
   const tasks={};for(const [key] of TASKS)tasks[key]={status:taskInputs[key].select.value,notes:taskInputs[key].notes.value};
   const body={revision,start_date:$("startDate").value,end_date:$("endDate").value,internal_notes:$("internalNotes").value,tasks};
@@ -168,6 +170,6 @@ $("close").onclick=()=>{if(canDiscard())clearDetail()};
 $("reloadDetail").onclick=()=>{if(current&&canDiscard())openBooking(current.id)};
 $("operationForm").addEventListener("input",()=>{setDirty(true);updateProgress()});
 $("operationForm").addEventListener("change",()=>{setDirty(true);updateProgress()});
-$("operationForm").addEventListener("submit",save);
+$("save").hidden=!staff.has("operations.manage_assigned");$("operationForm").addEventListener("submit",save);
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 load().then(()=>{const id=Number(params.get("case"));if(Number.isSafeInteger(id)&&id>0&&records.some(b=>b.id===id))openBooking(id);});

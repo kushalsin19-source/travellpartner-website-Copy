@@ -1,3 +1,4 @@
+import {granted} from "./employee-permissions.js";
 // Super Admin-only, read-only operational profitability. All amounts in paise.
 // Calculations use the current records; this is not an accrual or statutory P&L.
 const reply=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
@@ -89,7 +90,7 @@ function months(from,to){const list=[];let d=from.slice(0,7)+"-01";while(d<=to){
 export async function crmProfitabilityApi(request,env,identity){
  const url=new URL(request.url),match=url.pathname.match(/^\/api\/(admin|employee)\/crm\/profitability$/);
  if(!match)return null;
- if(match[1]!=="admin"||identity?.sub!=="admin")return fail("Super Admin access required.",403);
+ if(!(match[1]==="admin"&&identity?.sub==="admin")&&!(match[1]==="employee"&&granted(identity,"finance.profitability_company")))return fail("Module access required.",403);
  if(request.method!=="GET")return fail("Method not allowed.",405);
  const now=new Date(),today=new Date(now.getTime()+19800000).toISOString().slice(0,10);
  const from=url.searchParams.get("from")??today.slice(0,7)+"-01",to=url.searchParams.get("to")??today;
@@ -126,3 +127,4 @@ export async function crmProfitabilityApi(request,env,identity){
   return reply(response);
  }catch(e){console.error("Profitability report failed",{kind:/no such (?:table|column)/i.test(String(e?.message))?"missing_schema":"query_or_numeric"});return fail("Profitability could not be loaded. Verify existing CRM costing and finance schema, then retry.",503);}
 }
+
